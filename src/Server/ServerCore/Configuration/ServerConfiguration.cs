@@ -241,6 +241,13 @@ public sealed class AccountsOptions
     public int LoginDenialPeriodSeconds { get; set; } = 1800;
 
     /// <summary>
+    ///     Maximum number of usernames for which failed login attempts are tracked, or 0
+    ///     for no limit. When the limit is reached, the least recently seen username is
+    ///     evicted to make room for new usernames.
+    /// </summary>
+    public int MaxFailedLoginTrackingRecords { get; set; } = 10000;
+
+    /// <summary>
     ///     Minimum length of all new passwords.
     /// </summary>
     public int MinimumPasswordLength { get; set; } = 8;

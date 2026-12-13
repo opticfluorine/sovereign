@@ -152,6 +152,7 @@ page for the wire protocol.
 ### AccountsOptions
 - **MaxFailedLoginAttempts**: The maximum number of failed login attempts before locking the account.
 - **LoginDenialPeriodSeconds**: The duration in seconds for which login is denied when the account is locked.
+- **MaxFailedLoginTrackingRecords**: The maximum number of usernames for which failed login attempts are tracked, or 0 for no limit. When the limit is reached, the least recently seen username is evicted. Defaults to 10000.
 - **MinimumPasswordLength**: The minimum length for user passwords.
 - **HandoffPeriodSeconds**: The duration in seconds for handoff operations.
 - **MaxPlayers**: The maximum number of concurrently connected players. A value of 0 (the default) means no limit.
