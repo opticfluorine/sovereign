@@ -25,7 +25,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          # Pinned explicitly rather than 10.0.x: the runner may have a newer
+          # SDK band preinstalled, and global.json pins the band but the
+          # workflow should make the intended SDK visible on its own.
+          dotnet-version: 10.0.116
       - name: Setup glslc
         run: curl https://storage.googleapis.com/shaderc/artifacts/prod/graphics_shader_compiler/shaderc/linux/continuous_clang_release/515/20260126-070936/install.tgz -o install.tgz && tar -xzf install.tgz && sudo cp -r install/bin/* /usr/local/bin && sudo cp -r install/include/* /usr/local/include && sudo cp -r install/lib/* /usr/local/lib && sudo ldconfig
       - name: Install server runtime dependencies
