@@ -79,9 +79,17 @@ On Windows, double-click the `Sovereign.Server.exe` file to launch the server. O
 `Sovereign.Server` executable from a shell. This will automatically create a new SQLite database 
 at `Data/sovereign.db` if one does not already exist.
 
-The server is configured by default to grant the Admin role to all new players. Once you have created
-an initial player with Admin role, it is strongly recommended to disable this option by editing
-the server's `appsettings.json` and changing `AdminByDefault` to `false`.
+The server does not grant the Admin role to new players by default. To create your first admin,
+use the `Sovereign-ManageAccount` command-line tool included with the server:
+
+```
+Sovereign-ManageAccount Data/sovereign.db setadmin <account> true
+```
+
+On Windows, the installer can optionally grant the Admin role to new players by default so that
+the first player created becomes an admin. Since this applies to every new player, disable it
+after creating the first admin by setting `AdminByDefault` to `false` in the server's
+`appsettings.json`.
 
 ### Client
 

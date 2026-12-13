@@ -88,7 +88,7 @@ public sealed class PlayerBuilder(
 
             if (newPlayersOptions.Value.AdminByDefault)
             {
-                logger.LogWarning("Player {Name} defaulting to admin; edit server configuration if unintended.",
+                logger.LogWarning("Player {Name} defaulting to admin because AdminByDefault is enabled.",
                     playerName);
                 builder.Admin();
             }
