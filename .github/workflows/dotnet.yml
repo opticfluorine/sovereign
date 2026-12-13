@@ -47,6 +47,13 @@ jobs:
         working-directory: src
       - name: Run script tests
         run: util/test-scripts.sh
+      - name: Check shipped runtime for unpatched CVEs
+        # Self-contained publish embeds the runtime bundled with the resolved
+        # SDK. Operators cannot patch it independently, so fail here rather
+        # than ship artifacts carrying known CVEs. Fix is a dotnet-version bump.
+        # Pull requests only warn: an unrelated feature PR must not be blocked
+        # by Microsoft's monthly servicing cadence. main and tag builds fail.
+        run: util/check-runtime-cve.sh "$GITHUB_WORKSPACE" ${{ github.event_name == 'pull_request' && '--warn-only' || '' }}
       - name: Upload script test results
         if: always()
         uses: actions/upload-artifact@v4
