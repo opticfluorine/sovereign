@@ -28,9 +28,22 @@ public class PersistencePlayerServices
 {
     private readonly IPersistenceProvider provider;
 
+    /// <summary>
+    ///     Creates the player services using the active persistence provider.
+    /// </summary>
+    /// <param name="manager">Persistence provider manager.</param>
     public PersistencePlayerServices(PersistenceProviderManager manager)
+        : this(manager.PersistenceProvider)
     {
-        provider = manager.PersistenceProvider;
+    }
+
+    /// <summary>
+    ///     Creates the player services using the given persistence provider.
+    /// </summary>
+    /// <param name="provider">Persistence provider.</param>
+    public PersistencePlayerServices(IPersistenceProvider provider)
+    {
+        this.provider = provider;
     }
 
     /// <summary>

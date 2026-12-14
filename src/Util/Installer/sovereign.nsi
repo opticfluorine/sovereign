@@ -82,12 +82,12 @@ Page custom ServerOptions OnServerOptionsNextPage
 
 ; Server Options dialog and controls
 Var ServerOptionsDialog
-Var CheckboxNoGrantAdminRole
+Var CheckboxGrantAdminRole
 Var CheckboxInstallWindowsService
 Var CheckboxRestrictPermissions
 
 ; Server Options state
-Var NoGrantAdminRole
+Var GrantAdminRole
 Var InstallWindowsService
 Var RestrictPermissions
 
@@ -148,7 +148,7 @@ Function .onInit
     !insertmacro MULTIUSER_INIT
 
     ; Initialize state.
-    StrCpy $NoGrantAdminRole 1
+    StrCpy $GrantAdminRole 0
     StrCpy $InstallWindowsService 0
     StrCpy $RestrictPermissions 0
 FunctionEnd
@@ -179,12 +179,12 @@ Function ServerOptions
     nsDialogs::Create 1018
     Pop $ServerOptionsDialog
 
-    ${NSD_CreateLabel} 20u 0u 250u 24u "Select any options for the server installation. Note that some options are not available unless installing for all users. Production servers are recommended to select all options below."
+    ${NSD_CreateLabel} 20u 0u 250u 24u "Select any options for the server installation. Note that some options are not available unless installing for all users. Granting admin to new players is only intended to create the first admin and should be disabled afterwards."
 
     ; Create checkboxes
-    ${NSD_CreateCheckBox} 20u 30u 200u 24u "Do not grant new players the Admin role by default"
-    Pop $CheckboxNoGrantAdminRole
-    ${NSD_SetState} $CheckboxNoGrantAdminRole ${BST_CHECKED}
+    ${NSD_CreateCheckBox} 20u 30u 260u 24u "Grant new players the Admin role by default"
+    Pop $CheckboxGrantAdminRole
+    ${NSD_SetState} $CheckboxGrantAdminRole ${BST_UNCHECKED}
 
     ${NSD_CreateCheckBox} 20u 50u 200u 24u "Install server as a Windows Service" 
     Pop $CheckboxInstallWindowsService
@@ -198,7 +198,8 @@ Function ServerOptions
 
     ; If installing for the current user only, disable options that don't apply and choose good dev server defaults.
     ${If} $MultiUser.InstallMode == CurrentUser
-        ${NSD_SetState} $CheckboxNoGrantAdminRole ${BST_UNCHECKED}
+        ; Dev server default: grant admin to the first player so it can be used immediately.
+        ${NSD_SetState} $CheckboxGrantAdminRole ${BST_CHECKED}
         EnableWindow $CheckboxInstallWindowsService 0
         EnableWindow $CheckboxRestrictPermissions 0
     ${EndIf}
@@ -231,10 +232,10 @@ FunctionEnd
 
 Function OnServerOptionsNextPage
     ; Save state.
-    ${NSD_GetState} $CheckboxNoGrantAdminRole $0
+    ${NSD_GetState} $CheckboxGrantAdminRole $0
     ${NSD_GetState} $CheckboxInstallWindowsService $1
     ${NSD_GetState} $CheckboxRestrictPermissions $2
-    IntOp $NoGrantAdminRole $0 & ${BST_CHECKED}
+    IntOp $GrantAdminRole $0 & ${BST_CHECKED}
     IntOp $InstallWindowsService $1 & ${BST_CHECKED}
     IntOp $RestrictPermissions $2 & ${BST_CHECKED}
 FunctionEnd
@@ -247,12 +248,12 @@ FunctionEnd
 Function ApplyServerOptions
     SetOutPath "$INSTDIR\Server"
 
-    ; Remove admin by default?
-    ${If} NoGrantAdminRole != 0
+    ; Grant admin to new players by default?
+    ${If} $GrantAdminRole != 0
         ; Update settings file.
         Push "appsettings.json" 
-        Push '"AdminByDefault": true' 
-        Push '"AdminByDefault": false'
+        Push '"AdminByDefault": false' 
+        Push '"AdminByDefault": true'
         Call RIF
     ${EndIf}
 

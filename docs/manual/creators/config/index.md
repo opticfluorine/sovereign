@@ -147,7 +147,7 @@ page for the wire protocol.
 - **CreateIfMissing**: Create the database if it does not already exist. SQLite only.
 
 ### NewPlayersOptions
-- **AdminByDefault**: A boolean indicating whether new players are granted admin privileges by default. It is strongly recommended to disable this option after the first admin player has been created.
+- **AdminByDefault**: A boolean indicating whether new players are granted admin privileges by default. Defaults to `false`. To create the first admin, use the `Sovereign-ManageAccount` command-line tool (`Sovereign-ManageAccount <db> setadmin <account> true`) rather than enabling this option. On Windows, the installer offers to enable it as a convenience, but it applies to every new player and should be disabled again after the first admin is created.
 
 ### AccountsOptions
 - **MaxFailedLoginAttempts**: The maximum number of failed login attempts before locking the account.
