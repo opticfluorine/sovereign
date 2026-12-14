@@ -131,6 +131,8 @@ public sealed class SqlitePersistenceProvider : IPersistenceProvider
         AddAccountQuery = new SqliteAddAccountQuery(Connection);
         RetrieveAccountQuery = new SqliteRetrieveAccountQuery(Connection);
         RetrieveAccountWithAuthQuery = new SqliteRetrieveAccountWithAuthQuery(Connection);
+        GetAccountForUsernameQuery = new SqliteGetAccountForUsernameQuery(conn);
+        UpdateAccountPasswordQuery = new SqliteUpdateAccountPasswordQuery(conn);
 
         RetrieveEntityQuery = new SqliteRetrieveEntityQuery(Connection);
         RetrieveRangeQuery = new SqliteRetrieveRangeQuery(Connection);
@@ -143,6 +145,8 @@ public sealed class SqlitePersistenceProvider : IPersistenceProvider
         PlayerExistsQuery = new SqlitePlayerExistsQuery(conn);
         GetAccountForPlayerQuery = new SqliteGetAccountForPlayerQuery(conn);
         ListPlayersQuery = new SqliteListPlayersQuery(conn);
+        ListPlayersWithAdminQuery = new SqliteListPlayersWithAdminQuery(conn);
+        ListAccountsQuery = new SqliteListAccountsQuery(conn);
         DeletePlayerQuery = new SqliteDeletePlayerQuery(conn);
 
         AddAdminRoleQuery = new SqliteAddAdminRoleQuery(conn);
@@ -414,6 +418,10 @@ public sealed class SqlitePersistenceProvider : IPersistenceProvider
 
     public IRetrieveAccountWithAuthQuery RetrieveAccountWithAuthQuery { get; }
 
+    public IGetAccountForUsernameQuery GetAccountForUsernameQuery { get; }
+
+    public IUpdateAccountPasswordQuery UpdateAccountPasswordQuery { get; }
+
     public IRetrieveEntityQuery RetrieveEntityQuery { get; }
 
     public IRetrieveRangeQuery RetrieveRangeQuery { get; }
@@ -502,6 +510,8 @@ public sealed class SqlitePersistenceProvider : IPersistenceProvider
     public IPlayerExistsQuery PlayerExistsQuery { get; }
     public IGetAccountForPlayerQuery GetAccountForPlayerQuery { get; }
     public IListPlayersQuery ListPlayersQuery { get; }
+    public IListPlayersWithAdminQuery ListPlayersWithAdminQuery { get; }
+    public IListAccountsQuery ListAccountsQuery { get; }
     public IDeletePlayerQuery DeletePlayerQuery { get; }
     public IAddAdminRoleQuery AddAdminRoleQuery { get; }
     public IRemoveAdminRoleQuery RemoveAdminRoleQuery { get; }

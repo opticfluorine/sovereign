@@ -69,6 +69,16 @@ public interface IPersistenceProvider : IDisposable
     IRetrieveAccountWithAuthQuery RetrieveAccountWithAuthQuery { get; }
 
     /// <summary>
+    ///     IGetAccountForUsernameQuery for this persistence provider.
+    /// </summary>
+    IGetAccountForUsernameQuery GetAccountForUsernameQuery { get; }
+
+    /// <summary>
+    ///     IUpdateAccountPasswordQuery for this persistence provider.
+    /// </summary>
+    IUpdateAccountPasswordQuery UpdateAccountPasswordQuery { get; }
+
+    /// <summary>
     ///     IRetrieveEntityQuery for this persistence provider.
     /// </summary>
     IRetrieveEntityQuery RetrieveEntityQuery { get; }
@@ -533,6 +543,16 @@ public interface IPersistenceProvider : IDisposable
     ///     IListPlayersQuery for this persistence provider.
     /// </summary>
     IListPlayersQuery ListPlayersQuery { get; }
+
+    /// <summary>
+    ///     IListPlayersWithAdminQuery for this persistence provider.
+    /// </summary>
+    IListPlayersWithAdminQuery ListPlayersWithAdminQuery { get; }
+
+    /// <summary>
+    ///     IListAccountsQuery for this persistence provider.
+    /// </summary>
+    IListAccountsQuery ListAccountsQuery { get; }
 
     /// <summary>
     ///     IDeletePlayerQuery for this persistence provider.
