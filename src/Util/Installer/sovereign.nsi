@@ -198,6 +198,8 @@ Function ServerOptions
 
     ; If installing for the current user only, disable options that don't apply and choose good dev server defaults.
     ${If} $MultiUser.InstallMode == CurrentUser
+        ; Dev server default: grant admin to the first player so it can be used immediately.
+        ${NSD_SetState} $CheckboxGrantAdminRole ${BST_CHECKED}
         EnableWindow $CheckboxInstallWindowsService 0
         EnableWindow $CheckboxRestrictPermissions 0
     ${EndIf}
