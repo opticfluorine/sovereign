@@ -66,6 +66,29 @@
         <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(PublishDir)Deploy/%(RecursiveDir)"/>
     </Target>
 
+    <!-- Publishes the account management CLI as a self-contained single-file
+         executable for the same runtime identifier, into the server's publish
+         directory, so that Sovereign-ManageAccount ships with the server. -->
+    <Target Name="PublishManageAccountAfterPublish"
+            AfterTargets="Publish"
+            Condition="'$(RuntimeIdentifier)' != ''">
+        <PropertyGroup>
+            <ManageAccountProject>$(MSBuildProjectDirectory)\..\..\Util\SovereignManageAccount\SovereignManageAccount.csproj</ManageAccountProject>
+            <ManageAccountPublishDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(PublishDir)'))</ManageAccountPublishDir>
+            <ManageAccountDebugProps Condition="'$(DebugSymbols)' != '' and '$(DebugType)' != ''">-p:DebugSymbols=$(DebugSymbols) -p:DebugType=$(DebugType)</ManageAccountDebugProps>
+        </PropertyGroup>
+        <Exec Command="dotnet publish &quot;$(ManageAccountProject)&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true $(ManageAccountDebugProps) -o &quot;$(ManageAccountPublishDir)&quot;"/>
+    </Target>
+
+    <!-- Builds the account management CLI along with the server. The CLI is
+         published into the server's publish directory by
+         PublishManageAccountAfterPublish below, so that it ships with the
+         server without being referenced by the server assembly. -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\Util\SovereignManageAccount\SovereignManageAccount.csproj"
+                          ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\Accounts\Accounts.csproj"/>
         <ProjectReference Include="..\Persistence\Persistence.csproj"/>

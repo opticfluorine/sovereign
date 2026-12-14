@@ -86,6 +86,10 @@ use the `Sovereign-ManageAccount` command-line tool included with the server:
 Sovereign-ManageAccount Data/sovereign.db setadmin <account> true
 ```
 
+See [the account management tool documentation](docs/manual/creators/admin/manage-account.md)
+for the full command reference, including password resets. Note that the server must be
+stopped before using the tool's write commands.
+
 On Windows, the installer can optionally grant the Admin role to new players by default so that
 the first player created becomes an admin. Since this applies to every new player, disable it
 after creating the first admin by setting `AdminByDefault` to `false` in the server's

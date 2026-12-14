@@ -57,7 +57,7 @@ OutFile "Sovereign_Install.exe"
 !endif
 
 !ifndef SERVER_PUBLISH_DIR
-!define SERVER_PUBLISH_DIR "..\..\Server\SovereignServer\bin\Release\net9.0\publish\win-x64"
+!define SERVER_PUBLISH_DIR "..\..\Server\SovereignServer\bin\Release\net10.0\publish\win-x64"
 !endif
 
 !insertmacro MUI_PAGE_WELCOME

@@ -16,9 +16,7 @@
  */
 
 using System;
-using System.Text;
 using Microsoft.Extensions.Logging;
-using Sodium;
 using Sovereign.Persistence.Accounts;
 
 namespace Sovereign.Accounts.Accounts.Authentication;
@@ -79,22 +77,25 @@ public sealed class AccountAuthenticator
     /// <returns>true if valid, false otherwise.</returns>
     private bool CheckAccount(Account account, string password)
     {
-        // Compute trial hash.
-        var pwdBytes = Encoding.UTF8.GetBytes(password);
-        var trialHash = PasswordHash.ArgonHashBinary(pwdBytes,
-            account.Salt,
-            (long)account.Opslimit,
-            (int)account.Memlimit);
+        // Verify the password against the stored hash using the shared
+        // implementation.
+        var trialHash = PasswordHasher.ComputeHash(password, account.Salt,
+            account.Opslimit, account.Memlimit);
 
-        // Sanity check on hash sizes.
+        // Sanity check on hash sizes. A stored hash of unexpected length
+        // (e.g. a corrupted record) is a server-side problem and must remain
+        // loud in the logs.
         if (trialHash.Length != account.Hash.Length)
         {
-            // Hash sizes differ.
-            logger.LogError("Hash sizes for user {Username} differ; rejecting.", account.Username);
+            logger.LogError("Hash sizes for user {Username} differ; rejecting.",
+                account.Username);
             return false;
         }
 
-        // Hash comparison.
-        return AuthenticationUtil.CompareHashes(trialHash, account.Hash);
+        if (AuthenticationUtil.CompareHashes(trialHash, account.Hash)) return true;
+
+        logger.LogDebug("Password verification failed for user {Username}.",
+            account.Username);
+        return false;
     }
 }
