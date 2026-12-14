@@ -79,6 +79,43 @@ public class TestArgumentParser
         Assert.NotEmpty(error.ToString());
     }
 
+    [Fact]
+    public void Parse_SetAdmin_PlayerFilter()
+    {
+        var parsed = ArgumentParser.TryParse(
+            ["path.db", "setadmin", "alice", "true", "--player", "AliceMule"],
+            new StringWriter());
+
+        Assert.NotNull(parsed);
+        Assert.Equal(ManageAccountCommand.SetAdmin, parsed!.Command);
+        Assert.Equal("alice", parsed.Username);
+        Assert.True(parsed.GrantAdmin);
+        Assert.Equal("AliceMule", parsed.PlayerName);
+    }
+
+    [Fact]
+    public void Parse_SetAdmin_WithoutPlayerFilter_HasNoPlayerName()
+    {
+        var parsed = ArgumentParser.TryParse(["path.db", "setadmin", "alice", "true"],
+            new StringWriter());
+
+        Assert.NotNull(parsed);
+        Assert.Null(parsed!.PlayerName);
+    }
+
+    [Theory]
+    [InlineData("path.db;setadmin;alice;true;--player")]
+    [InlineData("path.db;setadmin;alice;true;--player;--password-stdin")]
+    [InlineData("path.db;setadmin;alice;true;--player;Bob;extra")]
+    [InlineData("path.db;setadmin;alice;true;--other;Bob")]
+    public void Parse_SetAdmin_InvalidPlayerOption_ReturnsNull(string joinedArgs)
+    {
+        var error = new StringWriter();
+
+        Assert.Null(ArgumentParser.TryParse(SplitArgs(joinedArgs), error));
+        Assert.NotEmpty(error.ToString());
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("path.db")]
@@ -131,6 +168,19 @@ public class TestArgumentParser
         Assert.Contains("Unknown option", error.ToString());
     }
 
+    [Fact]
+    public void Parse_SetPassword_PlayerFilterIsRejected()
+    {
+        var error = new StringWriter();
+
+        var parsed = ArgumentParser.TryParse(["path.db", "setpassword", "alice", "--player", "Bob"],
+            error);
+
+        Assert.Null(parsed);
+        Assert.Contains("--player", error.ToString());
+        Assert.Contains("only valid for setadmin", error.ToString());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("alice")]
@@ -157,7 +207,8 @@ public class TestArgumentParser
             error);
 
         Assert.Null(parsed);
-        Assert.Contains("Unknown option \"--player\"", error.ToString());
+        Assert.Contains("--player", error.ToString());
+        Assert.Contains("only valid for setadmin", error.ToString());
     }
 
     [Theory]
