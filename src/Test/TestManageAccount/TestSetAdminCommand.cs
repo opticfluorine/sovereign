@@ -197,9 +197,8 @@ public class TestSetAdminCommand : IClassFixture<ManageAccountTestFixture>
         Assert.False(fixture.IsAdmin(301));
 
         var text = output.ToString();
-        Assert.Contains("1 player(s) matched", text);
-        Assert.Contains("multi-one", text);
-        Assert.Contains("ADMIN=TRUE", text);
+        Assert.Contains("Granted admin to player \"multi-one\".", text);
+        Assert.Contains("--player \"multi-one\"", text);
         Assert.DoesNotContain("multi-two", text);
     }
 
@@ -219,7 +218,8 @@ public class TestSetAdminCommand : IClassFixture<ManageAccountTestFixture>
         Assert.Equal(ExitCodes.Success, exitCode);
         Assert.False(fixture.IsAdmin(302));
         Assert.True(fixture.IsAdmin(303));
-        Assert.Contains("ADMIN=FALSE", output.ToString());
+        Assert.Contains("Revoked admin from player \"revoke-one\".", output.ToString());
+        Assert.DoesNotContain("revoke-two", output.ToString());
     }
 
     [Fact]

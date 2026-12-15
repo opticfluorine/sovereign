@@ -180,11 +180,21 @@ internal sealed class SetAdminCommand
             provider.RemoveAdminRoleQuery.RemoveAdminRole(player.Name);
         }
 
-        // Report the single character that was changed.
-        var accountPrefix = accountId.ToString()[..4];
-        output.WriteLine($"{username} (account {accountPrefix}…): 1 player(s) matched");
-        output.WriteLine(
-            $"  {(grantAdmin ? "Admin" : "Player")}    {player.Name}   ADMIN={(grantAdmin ? "TRUE" : "FALSE")}");
+        // Report the single character that was changed, in the same form as
+        // the account-wide path.
+        if (grantAdmin)
+        {
+            output.WriteLine($"Granted admin to player \"{player.Name}\".");
+            output.WriteLine(
+                $"Admin privileges granted to 1 player character of account \"{username}\" (--player \"{playerName}\").");
+        }
+        else
+        {
+            output.WriteLine($"Revoked admin from player \"{player.Name}\".");
+            output.WriteLine(
+                $"Admin privileges revoked from 1 player character of account \"{username}\" (--player \"{playerName}\").");
+        }
+
         return ExitCodes.Success;
     }
 }
