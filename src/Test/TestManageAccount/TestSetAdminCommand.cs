@@ -177,4 +177,102 @@ public class TestSetAdminCommand : IClassFixture<ManageAccountTestFixture>
 
         Assert.Contains("server must be stopped", output.ToString());
     }
+
+    [Fact]
+    public void SetAdmin_PlayerFilter_ChangesOnlyNamedPlayer()
+    {
+        var accountId = fixture.AddAccount("gina", "initial-password");
+        fixture.AddPlayer(accountId, 300, "multi-one");
+        fixture.AddPlayer(accountId, 301, "multi-two");
+
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        var exitCode = new SetAdminCommand().Execute(fixture.Provider, "gina", true,
+            output, error, "multi-one");
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.Empty(error.ToString());
+        Assert.True(fixture.IsAdmin(300));
+        Assert.False(fixture.IsAdmin(301));
+
+        var text = output.ToString();
+        Assert.Contains("Granted admin to player \"multi-one\".", text);
+        Assert.Contains("--player \"multi-one\"", text);
+        Assert.DoesNotContain("multi-two", text);
+    }
+
+    [Fact]
+    public void SetAdmin_PlayerFilter_RevokesOnlyNamedPlayer()
+    {
+        var accountId = fixture.AddAccount("gina-revoke", "initial-password");
+        fixture.AddPlayer(accountId, 302, "revoke-one");
+        fixture.AddPlayer(accountId, 303, "revoke-two");
+        Assert.True(fixture.Provider.AddAdminRoleQuery.TryAddAdminRole("revoke-one"));
+        Assert.True(fixture.Provider.AddAdminRoleQuery.TryAddAdminRole("revoke-two"));
+
+        var output = new StringWriter();
+        var exitCode = new SetAdminCommand().Execute(fixture.Provider, "gina-revoke", false,
+            output, new StringWriter(), "REVOKE-ONE");
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.False(fixture.IsAdmin(302));
+        Assert.True(fixture.IsAdmin(303));
+        Assert.Contains("Revoked admin from player \"revoke-one\".", output.ToString());
+        Assert.DoesNotContain("revoke-two", output.ToString());
+    }
+
+    [Fact]
+    public void SetAdmin_PlayerFilter_PlayerOnDifferentAccount_ReturnsNotFound()
+    {
+        var targetId = fixture.AddAccount("target-account", "initial-password");
+        fixture.AddPlayer(targetId, 310, "target-hero");
+
+        var otherId = fixture.AddAccount("other-account", "initial-password");
+        fixture.AddPlayer(otherId, 311, "other-hero");
+
+        var error = new StringWriter();
+        var exitCode = new SetAdminCommand().Execute(fixture.Provider, "target-account", true,
+            new StringWriter(), error, "other-hero");
+
+        Assert.Equal(ExitCodes.NotFound, exitCode);
+        var text = error.ToString();
+        Assert.Contains("No player named \"other-hero\" found on account \"target-account\".", text);
+        Assert.Contains("Players on this account: target-hero", text);
+        Assert.False(fixture.IsAdmin(310));
+        Assert.False(fixture.IsAdmin(311));
+    }
+
+    [Fact]
+    public void SetAdmin_PlayerFilter_DeletedPlayer_ReturnsNotFound()
+    {
+        var accountId = fixture.AddAccount("deleted-filter", "initial-password");
+        fixture.AddPlayer(accountId, 320, "live-hero");
+        fixture.AddPlayer(accountId, 321, "deleted-hero");
+        fixture.DeletePlayer(321);
+
+        var error = new StringWriter();
+        var exitCode = new SetAdminCommand().Execute(fixture.Provider, "deleted-filter", true,
+            new StringWriter(), error, "deleted-hero");
+
+        Assert.Equal(ExitCodes.NotFound, exitCode);
+        Assert.Contains("deleted", error.ToString());
+        Assert.Contains("deleted-hero", error.ToString());
+        Assert.False(fixture.IsAdmin(320));
+        Assert.False(fixture.IsAdmin(321));
+    }
+
+    [Fact]
+    public void SetAdmin_PlayerFilter_NoPlayers_ReturnsNotFoundListingNone()
+    {
+        fixture.AddAccount("empty-filter", "initial-password");
+
+        var error = new StringWriter();
+        var exitCode = new SetAdminCommand().Execute(fixture.Provider, "empty-filter", true,
+            new StringWriter(), error, "missing-hero");
+
+        Assert.Equal(ExitCodes.NotFound, exitCode);
+        Assert.Contains("No player named \"missing-hero\" found on account \"empty-filter\".", error.ToString());
+        Assert.Contains("(none)", error.ToString());
+    }
 }

@@ -29,9 +29,10 @@ internal static class UsageText
         Usage: Sovereign-ManageAccount <path-to-db> <command> <username> [options]
 
         Commands:
-          setadmin <username> <true|false>
+          setadmin <username> <true|false> [--player <name>]
               Grants or revokes admin privileges for every player
-              character of the account.
+              character of the account. With --player, only the named
+              player character is changed (case-insensitive).
           setpassword <username> [--password-stdin]
               Resets the password of the account. The new password is
               prompted for twice with hidden input, or read from the

@@ -59,7 +59,7 @@ internal sealed class CommandLineApplication(TextReader stdin, TextWriter stdout
             {
                 case ManageAccountCommand.SetAdmin:
                     return new SetAdminCommand().Execute(provider, parsed.Username!,
-                        parsed.GrantAdmin, stdout, stderr);
+                        parsed.GrantAdmin, stdout, stderr, parsed.PlayerName);
 
                 case ManageAccountCommand.SetPassword:
                     IPasswordSource passwordSource = parsed.PasswordFromStdin

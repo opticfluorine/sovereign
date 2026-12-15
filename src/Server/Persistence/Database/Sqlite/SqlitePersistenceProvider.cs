@@ -146,6 +146,7 @@ public sealed class SqlitePersistenceProvider : IPersistenceProvider
         GetAccountForPlayerQuery = new SqliteGetAccountForPlayerQuery(conn);
         ListPlayersQuery = new SqliteListPlayersQuery(conn);
         ListPlayersWithAdminQuery = new SqliteListPlayersWithAdminQuery(conn);
+        PlayerCharacterDeletedQuery = new SqlitePlayerCharacterDeletedQuery(conn);
         ListAccountsQuery = new SqliteListAccountsQuery(conn);
         DeletePlayerQuery = new SqliteDeletePlayerQuery(conn);
 
@@ -511,6 +512,7 @@ public sealed class SqlitePersistenceProvider : IPersistenceProvider
     public IGetAccountForPlayerQuery GetAccountForPlayerQuery { get; }
     public IListPlayersQuery ListPlayersQuery { get; }
     public IListPlayersWithAdminQuery ListPlayersWithAdminQuery { get; }
+    public IPlayerCharacterDeletedQuery PlayerCharacterDeletedQuery { get; }
     public IListAccountsQuery ListAccountsQuery { get; }
     public IDeletePlayerQuery DeletePlayerQuery { get; }
     public IAddAdminRoleQuery AddAdminRoleQuery { get; }
