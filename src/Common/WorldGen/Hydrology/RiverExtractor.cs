@@ -172,6 +172,8 @@ public sealed class RiverExtractor
                 if (map.IsOcean[x, y]) continue;
 
                 map.IsLake[x, y] = true;
+                // A lake cell is water, not beach, for the same reason as river cells.
+                map.IsBeach[x, y] = false;
                 map.LakeSurfaceZ[x, y] = sillHeights[x, y];
                 landLakes.Add(c);
             }
@@ -578,6 +580,10 @@ public sealed class RiverExtractor
         foreach (var (x, y) in path)
         {
             map.IsRiver[x, y] = true;
+            // A river channel is no longer a beach: the beach band was marked before
+            // extraction, and leaving the flag set makes assemblers and renderers that
+            // key on IsBeach treat a water column as dry sand.
+            map.IsBeach[x, y] = false;
             map.RiverWidth[x, y] = WidthOf(map.RiverWidth[x, y], routing.Accumulation[x, y]);
             map.Heights[x, y] = Math.Max(map.Heights[x, y] - 2, minFloor);
         }

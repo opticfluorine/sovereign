@@ -261,7 +261,10 @@ public sealed class CaveShaftBuilder
     private static CaveMouth BuildMouth(CaveLevelMap level, TerrainMap terrain, int x, int y)
     {
         var floorZ = level.FloorZ[x, y];
-        var surfaceZ = terrain.Heights[x, y];
+        // The mouth ceiling must clear the tallest of the four columns; the anchor's
+        // own height leaves a lip of surface blocks on any higher neighbor.
+        var surfaceZ = Math.Max(Math.Max(terrain.Heights[x, y], terrain.Heights[x + 1, y]),
+            Math.Max(terrain.Heights[x, y + 1], terrain.Heights[x + 1, y + 1]));
 
         var columns = new List<CaveShaftColumn>();
         var cells = new List<(int X, int Y)>();
