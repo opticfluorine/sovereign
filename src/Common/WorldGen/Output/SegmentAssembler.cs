@@ -307,8 +307,10 @@ public sealed class SegmentAssembler
 
     /// <summary>
     ///     Carves cave air into a segment: open level cells, shaft steps and centers, and
-    ///     surface mouths. Ring columns of shafts are kept solid across the shaft Z range
-    ///     so that a shaft crossing a chamber wall merges cleanly. Bedrock is never carved.
+    ///     surface mouths. Mouths with stair columns carve only their step cells; mouths
+    ///     without columns carve the full vertical 2x2 shaft. Ring columns of shafts are
+    ///     kept solid across the shaft Z range so that a shaft crossing a chamber wall
+    ///     merges cleanly. Bedrock is never carved.
     /// </summary>
     /// <param name="segmentX">World segment X index.</param>
     /// <param name="segmentY">World segment Y index.</param>
@@ -378,6 +380,20 @@ public sealed class SegmentAssembler
 
         foreach (var mouth in caves.MouthList)
         {
+            if (mouth.Columns.Count > 0)
+            {
+                foreach (var column in mouth.Columns)
+                {
+                    foreach (var stepZ in column.StepZs)
+                    {
+                        Carve(grid, localOriginX, localOriginY, baseZ, column.X, column.Y,
+                            stepZ + 1, stepZ + mouth.Headroom);
+                    }
+                }
+
+                continue;
+            }
+
             for (var my = mouth.Y; my <= mouth.Y + 1; ++my)
             {
                 for (var mx = mouth.X; mx <= mouth.X + 1; ++mx)
