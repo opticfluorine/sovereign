@@ -29,6 +29,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\Server\SovereignServer\Data\Worldgen\default.json"
                  Link="Data\Worldgen\default.json"
                  CopyToOutputDirectory="PreserveNewest"/>

@@ -1064,9 +1064,12 @@ public class TestWorldGenPipeline
     ///     Pinned for the worldgen caves card on x64 Debian, .NET 10.0.12.
     ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
+    ///     Regenerated when the cave water exclusion began seeding from ocean cells:
+    ///     the only cells that changed lie within the bank radius of ocean, and no
+    ///     open cell pierces a seafloor any more. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "821D320279CEC523BCA80C09673AE51A94AACB81FE2A6666FE9288B161DF2D49";
+        "FEBC7A8F04AEB80AB2B395817E3EBFCF96E2BAB8BBB4F39184E6551C4339684F";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()
