@@ -461,9 +461,9 @@ public sealed class SegmentAssembler
                 var lx = localOriginX + dx;
                 if (lx < 0 || lx >= profile.Width) continue;
 
-                var waterTop = WaterTopZ(lx, ly);
-                if (waterTop < 0) continue;
+                if (!HasWater(lx, ly)) continue;
 
+                var waterTop = WaterTopZ(lx, ly);
                 var floorZ = terrain.Heights[lx, ly] + 1;
                 var from = Math.Max(floorZ, baseZ);
                 var to = Math.Min(waterTop, baseZ + SegmentLength - 1);
@@ -476,17 +476,29 @@ public sealed class SegmentAssembler
     }
 
     /// <summary>
-    ///     Determines the water surface Z of a column, or -1 if the column holds no water.
+    ///     Determines whether a column holds water: ocean, lake, or river.
     /// </summary>
     /// <param name="lx">Footprint-local X coordinate.</param>
     /// <param name="ly">Footprint-local Y coordinate.</param>
-    /// <returns>Water surface Z, or -1.</returns>
+    /// <returns>true if the column holds water, false otherwise.</returns>
+    private bool HasWater(int lx, int ly)
+    {
+        return terrain.IsOcean[lx, ly] || terrain.IsLake[lx, ly] || terrain.IsRiver[lx, ly];
+    }
+
+    /// <summary>
+    ///     Determines the water surface Z of a water column. Callers must check
+    ///     <see cref="HasWater" /> first: a river or lake whose surface lies at Z = -1 is
+    ///     a real value, not a sentinel, and was previously skipped as "no water".
+    /// </summary>
+    /// <param name="lx">Footprint-local X coordinate.</param>
+    /// <param name="ly">Footprint-local Y coordinate.</param>
+    /// <returns>Water surface Z.</returns>
     private int WaterTopZ(int lx, int ly)
     {
         if (terrain.IsOcean[lx, ly]) return profile.SeaLevelZ;
         if (terrain.IsLake[lx, ly]) return terrain.LakeSurfaceZ[lx, ly];
-        if (terrain.IsRiver[lx, ly]) return terrain.Heights[lx, ly] + RiverChannelDepth;
-        return -1;
+        return terrain.Heights[lx, ly] + RiverChannelDepth;
     }
 
     /// <summary>

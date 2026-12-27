@@ -335,9 +335,10 @@ public sealed class CaveLevelGenerator
     }
 
     /// <summary>
-    ///     Builds the near-water mask: river, lake, and bank cells dilated by the bank
-    ///     radius. Ocean is not a seed: the card's rule keys on surface water channels, and
-    ///     seafloor depth is handled by the surface carving stages.
+    ///     Builds the near-water mask: river, lake, bank, and ocean cells dilated by the
+    ///     bank radius. Ocean must seed the mask: a deep-ocean column whose seafloor lies
+    ///     within the carve range would otherwise be hollowed beneath the seafloor,
+    ///     leaving a skin of water over a dry cave.
     /// </summary>
     /// <param name="terrain">Terrain map.</param>
     /// <returns>Near-water mask.</returns>
@@ -349,7 +350,7 @@ public sealed class CaveLevelGenerator
             for (var x = 0; x < width; ++x)
             {
                 mask[x, y] = terrain.IsRiver[x, y] || terrain.IsLake[x, y]
-                             || terrain.IsBank[x, y];
+                             || terrain.IsBank[x, y] || terrain.IsOcean[x, y];
             }
         }
 
@@ -844,7 +845,7 @@ public sealed class CaveLevelGenerator
             {
                 var x = cell.X + dx;
                 var y = cell.Y + dy;
-                if (x >= width || y >= height) continue;
+                if (x < 0 || y < 0 || x >= width || y >= height) continue;
                 if (excluded[x, y]) return false;
             }
         }
@@ -869,7 +870,7 @@ public sealed class CaveLevelGenerator
             {
                 var x = cell.X + dx;
                 var y = cell.Y + dy;
-                if (x >= width || y >= height) continue;
+                if (x < 0 || y < 0 || x >= width || y >= height) continue;
                 if (open[x, y]) continue;
 
                 open[x, y] = true;
