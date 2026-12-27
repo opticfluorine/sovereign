@@ -79,9 +79,11 @@ public class TestWorldGenPipeline
     ///     compression) out of the golden contract. Generated on x64 Debian, .NET 10.0.12.
     ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
     ///     MinLength retuned to 8 for the 128 footprint). x64 Debian, .NET 10.0.116.
+    ///     Regenerated again for the tie-fair routing change on the scaled surface
+    ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "739A082B60697CC89670B7D4C17A043BE4FFC2C241EA8C5283D32ED29F95D074";
+        "67809DDE0CD8871FE7629DEF8A76A671F2776651C97274F7914DD256702E2642";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -95,9 +97,11 @@ public class TestWorldGenPipeline
     ///     continentalness octave, contrast stretch) on x64 Debian, .NET 10.0.12.
     ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
+    ///     Regenerated again for the tie-fair routing change on the scaled surface
+    ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "94E14C23D575EBD9388200C8891E6D170A69272909DEBEFEFF8F5112630BBAA8";
+        "51D03C9CAD66A985C2F7D9938998037B1DA15910EA154F00BF2AF430B2E32039";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -111,9 +115,11 @@ public class TestWorldGenPipeline
     ///     hash from the assertion failure message, then update this constant.
     ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
+    ///     Regenerated again for the tie-fair routing change on the scaled surface
+    ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "D38956EB9AA421166AFB945B5F067F5D1B87C28BC2659D467C5EE434DD18602B";
+        "EE93E209CFE2ACA15CAA730B2B4C4C63095ABA8BAC30FE82D038B4675FBF7A0A";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -852,9 +858,11 @@ public class TestWorldGenPipeline
     ///     crossing them). x64 Debian, .NET 10.0.116.
     ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
+    ///     Regenerated again for the tie-fair routing change on the scaled surface
+    ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "05F510C90C47C14801F775D1E2F3E29ED6F8AA84228677DA1788093AC7DD647E";
+        "29B2C8C4966C6AF905EC8259036563CEBF432A4D88DCDF063051F57416EE3721";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -867,9 +875,11 @@ public class TestWorldGenPipeline
     ///     x64 Debian, .NET 10.0.116.
     ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
+    ///     Regenerated again for the tie-fair routing change on the scaled surface
+    ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "F7165F736BE9A4ACF63F817118E8852B5A9C888EFABAA58F5095BF0A738CA961";
+        "99E1D5C869C540C1EE96DB82CDAADEC5F3F8128C187779CC69A751BFACA49A2D";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
