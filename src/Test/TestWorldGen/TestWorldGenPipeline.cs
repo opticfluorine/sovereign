@@ -77,11 +77,11 @@ public class TestWorldGenPipeline
     ///     the actual hash from the assertion failure message, then update this constant.
     ///     Hashing pixel buffers instead of PNG file bytes keeps PNG encoding choices (e.g.
     ///     compression) out of the golden contract. Generated on x64 Debian, .NET 10.0.12.
-    ///     Regenerated for the river selection rework (channel dedupe + tile-guaranteed
-    ///     spread, maxCount 200). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
+    ///     MinLength retuned to 8 for the 128 footprint). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "1DE790946DDA84A8BB84F37E4E1B8BF27D8EFF227509AB0F938C6BFDC5FF3166";
+        "739A082B60697CC89670B7D4C17A043BE4FFC2C241EA8C5283D32ED29F95D074";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -93,9 +93,11 @@ public class TestWorldGenPipeline
     ///     read the actual hash from the assertion failure message. Regenerated for the
     ///     worldgen surface tuning card (terrain section, reduced warp amplitudes, extra
     ///     continentalness octave, contrast stretch) on x64 Debian, .NET 10.0.12.
+    ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
+    ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "6CE50B8A6475192404F15E0C4710163A695D13DA1D4AC5EC7C44328A8871EF79";
+        "94E14C23D575EBD9388200C8891E6D170A69272909DEBEFEFF8F5112630BBAA8";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -107,9 +109,11 @@ public class TestWorldGenPipeline
     ///     <see cref="Sovereign.WorldGen.Output.PreviewRenderer" /> are golden-hash edits.
     ///     To regenerate after an intentional change: run this test once and read the actual
     ///     hash from the assertion failure message, then update this constant.
+    ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
+    ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "1221A84CC3FB0ED12CF6807DBF9894E34312F40F8F78AC0621FF7A79099922E4";
+        "D38956EB9AA421166AFB945B5F067F5D1B87C28BC2659D467C5EE434DD18602B";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -846,9 +850,11 @@ public class TestWorldGenPipeline
     ///     alpine/snowcap line) on x64 Debian, .NET 10.0.12.
     ///     Regenerated for the lake-terminus fix (rivers stop at lakes instead of
     ///     crossing them). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
+    ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "F28A3DB4370EC4ABEFD79080537C4873D3AAF2BCF0D857DCD39B15256B91D7CF";
+        "05F510C90C47C14801F775D1E2F3E29ED6F8AA84228677DA1788093AC7DD647E";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -859,9 +865,11 @@ public class TestWorldGenPipeline
     ///     actual hash from the assertion failure message, then update this constant.
     ///     Regenerated for the lake-terminus fix: river carve stops at the lake shore.
     ///     x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
+    ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "229EA3D53502CB4C8BE2CB27D7AD6DF170E31F74689A64FB036F59590BB67B75";
+        "F7165F736BE9A4ACF63F817118E8852B5A9C888EFABAA58F5095BF0A738CA961";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
@@ -1044,9 +1052,11 @@ public class TestWorldGenPipeline
     ///     To regenerate after an intentional change: run this test once and read the
     ///     actual hash from the assertion failure message, then update this constant.
     ///     Pinned for the worldgen caves card on x64 Debian, .NET 10.0.12.
+    ///     Regenerated for the scaled routing surface (fixed-point epsilon fill, test profile
+    ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "BCB389E55A3848C0B4F44B150F5F1824BCB6485C4C938AF5A70E2E8FEF2F36AF";
+        "821D320279CEC523BCA80C09673AE51A94AACB81FE2A6666FE9288B161DF2D49";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()

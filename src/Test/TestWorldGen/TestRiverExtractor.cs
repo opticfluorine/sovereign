@@ -53,12 +53,13 @@ public class TestRiverExtractor
 
                 // Every river cell either drains into water or into another river cell that
                 // ultimately reaches water; verify the immediate receiver here and the full
-                // path property via the river mouths below.
+                // path property via the river mouths below. Lakes are termini, so a river
+                // cell draining into a lake cell is also valid.
                 var receiver = routing.Receiver[x, y];
                 Assert.True(receiver >= 0, $"River cell ({x},{y}) has no receiver.");
                 var rx = receiver % profile.Width;
                 var ry = receiver / profile.Width;
-                Assert.True(map.IsOcean[rx, ry] || map.IsRiver[rx, ry],
+                Assert.True(map.IsOcean[rx, ry] || map.IsLake[rx, ry] || map.IsRiver[rx, ry],
                     $"River cell ({x},{y}) drains into a non-river land cell.");
             }
         }
@@ -292,9 +293,7 @@ public class TestRiverExtractor
     /// </summary>
     private static int[,] FillSurface(TerrainMap map)
     {
-        var filled = (int[,])map.Heights.Clone();
-        DepressionFill.Fill(filled);
-        return filled;
+        return DepressionFill.BuildRoutingSurface(map.Heights);
     }
 
     /// <summary>

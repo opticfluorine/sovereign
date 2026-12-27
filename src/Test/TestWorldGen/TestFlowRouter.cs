@@ -148,6 +148,40 @@ public class TestFlowRouter
         AssertSteepestDescent(heights, routings[0], size, size, seedCount);
     }
 
+    [Fact]
+    public void Route_ScaledRoutingSurface_LowWallDividesFlow()
+    {
+        // A 96x96 plain at height 20 with a single-cell wall (height 21) running north-south
+        // through the middle. The unscaled epsilon fill raised the plain's interior far above
+        // the wall (the fill ramp accumulates 1-2 blocks per flood step from the border), so
+        // flow climbed the wall. With the fixed-point routing surface the wall stays the high
+        // point and divides the map into two catchments.
+        const int size = 96;
+        var heights = new int[size, size];
+        for (var y = 0; y < size; ++y)
+        {
+            for (var x = 0; x < size; ++x)
+            {
+                heights[x, y] = x == 48 ? 21 : 20;
+            }
+        }
+
+        var surface = DepressionFill.BuildRoutingSurface(heights);
+        var routing = new FlowRouter(1).Route(surface);
+
+        for (var y = 0; y < size; ++y)
+        {
+            for (var x = 0; x < 48; ++x)
+            {
+                var receiver = routing.Receiver[x, y];
+                if (receiver < 0) continue;
+
+                Assert.True(receiver % size < 48,
+                    $"Cell ({x},{y}) west of the wall routes across it.");
+            }
+        }
+    }
+
     /// <summary>
     ///     Asserts that each interior route descends the steepest available slope, weighting
     ///     diagonal steps like the router does.

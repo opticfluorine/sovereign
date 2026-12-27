@@ -156,8 +156,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
 
         Report(progress, "Hydrology: filling depressions (0%)");
         hydrologyClock.Start();
-        var filled = (int[,])map.Heights.Clone();
-        DepressionFill.Fill(filled, useEpsilon: true, cancellationToken);
+        var filled = DepressionFill.BuildRoutingSurface(map.Heights, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         Report(progress, "Hydrology: filling depressions (50%)");
         var sills = (int[,])map.Heights.Clone();
