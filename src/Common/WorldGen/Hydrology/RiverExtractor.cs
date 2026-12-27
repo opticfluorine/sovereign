@@ -227,7 +227,7 @@ public sealed class RiverExtractor
         {
             for (var x = 0; x < width; ++x)
             {
-                if (map.IsOcean[x, y]) continue;
+                if (map.IsOcean[x, y] || map.IsLake[x, y]) continue;
                 if (routing.Accumulation[x, y] < RiverThreshold) continue;
                 if (HasUpstreamRiver(map, routing, x, y, width, height)) continue;
 
@@ -411,7 +411,8 @@ public sealed class RiverExtractor
 
     /// <summary>
     ///     Traces the downstream river path from a source cell until the flow reaches water
-    ///     or leaves the footprint.
+    ///     (ocean or lake) or leaves the footprint. Lakes are termini: a river that drains
+    ///     into a lake must not continue through it and out the far side.
     /// </summary>
     /// <param name="map">Terrain map.</param>
     /// <param name="routing">Flow routing.</param>
@@ -432,7 +433,7 @@ public sealed class RiverExtractor
 
             var rx = receiver % width;
             var ry = receiver / width;
-            if (map.IsOcean[rx, ry]) return path;
+            if (map.IsOcean[rx, ry] || map.IsLake[rx, ry]) return path;
 
             if (routing.Accumulation[rx, ry] < RiverThreshold) return null;
 

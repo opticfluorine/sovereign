@@ -842,9 +842,11 @@ public class TestWorldGenPipeline
     ///     hash from the assertion failure message, then update this constant. Regenerated
     ///     for the worldgen 7b per-mass climate thresholds (mountain bias lowers the
     ///     alpine/snowcap line) on x64 Debian, .NET 10.0.12.
+    ///     Regenerated for the lake-terminus fix (rivers stop at lakes instead of
+    ///     crossing them). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "8579D9E980D04D944756892487EB4A0D90B12C71FC5443C9842F936DEC19495C";
+        "A69065F150F405152CEB65160546135C948EF8FC0C448E4DDB8DBB5A601A97A3";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -853,9 +855,11 @@ public class TestWorldGenPipeline
     ///
     ///     To regenerate after an intentional terrain change: run this test once and read the
     ///     actual hash from the assertion failure message, then update this constant.
+    ///     Regenerated for the lake-terminus fix: river carve stops at the lake shore.
+    ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "81C13F064694438EF065908B77135EEC12D40DCCF9696551887ADD681CB35EEF";
+        "95D70ACA791BDE72EF3F60CEB1D6C778A960A64FDD923908716DCA13487D6F89";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
