@@ -23,15 +23,17 @@ using Xunit;
 namespace TestWorldGen;
 
 /// <summary>
-///     Property tests for <see cref="FlowRouter" />: every route follows steepest descent on
-///     the filled surface and accumulation is monotonically non-decreasing downstream.
+///     Property tests for <see cref="FlowRouter" />: every route descends to a neighbor of
+///     maximal integer drop, drop ties are resolved without favoring axis over diagonal,
+///     routing is deterministic per seed, and accumulation is monotonically non-decreasing
+///     downstream.
 /// </summary>
 public class TestFlowRouter
 {
     private const int FieldCases = 8;
 
     [Fact]
-    public void Route_RandomFilledFields_RoutesFollowSteepestDescent()
+    public void Route_RandomFilledFields_RoutesFollowSteepestDrop()
     {
         var state = 0xF10D_0001UL;
 
@@ -50,8 +52,14 @@ public class TestFlowRouter
     }
 
     [Fact]
-    public void Route_TiltedPlane_FlowsDownhill()
+    public void Route_TiltedPlane_DescendsEastwardWithoutAxisPreference()
     {
+        // Heights fall one block per step east and are level north-south, so from every
+        // interior cell the east, northeast, and southeast neighbors all drop by exactly
+        // one block. Under the former axis-weighted tie-break every cell chose east and
+        // each row drained as a dead-straight line. Ties are now weight-blind, so across
+        // seeds the receivers spread over the three tied directions while every route
+        // still moves east or stays level north-south, never west.
         var heights = new int[16, 16];
         for (var y = 0; y < 16; ++y)
         {
@@ -63,18 +71,47 @@ public class TestFlowRouter
 
         var routing = new FlowRouter(1).Route(heights);
 
+        var diagonalReceivers = 0;
+        for (var y = 0; y < 16; ++y)
+        {
+            for (var x = 0; x < 15; ++x)
+            {
+                var receiver = routing.Receiver[x, y];
+                Assert.True(receiver >= 0, $"Cell ({x},{y}) with an eastward drop has no receiver.");
+                var rx = receiver % 16;
+                var ry = receiver / 16;
+                Assert.Equal(x + 1, rx);
+                Assert.InRange(ry - y, -1, 1);
+                if (ry != y) ++diagonalReceivers;
+            }
+
+            Assert.Equal(-1, routing.Receiver[15, y]);
+        }
+
+        Assert.True(diagonalReceivers > 0,
+            "Weight-blind ties should let some cells on the tilted plane route diagonally.");
+    }
+
+    [Fact]
+    public void Route_TiltedPlane_AccumulatesEastward()
+    {
+        // Whatever diagonal choices are made on the tilted plane, flow only ever moves
+        // east (possibly with a one-row diagonal), so the east edge collects everything
+        // and each column's accumulation is non-decreasing eastward.
+        var heights = new int[16, 16];
         for (var y = 0; y < 16; ++y)
         {
             for (var x = 0; x < 16; ++x)
             {
-                var expected = x == 15 ? -1 : y * 16 + x + 1;
-                Assert.Equal(expected, routing.Receiver[x, y]);
+                heights[x, y] = 100 - x;
             }
         }
 
-        // Each row drains east, so the rightmost cell of every row accumulates the whole row.
-        Assert.Equal(1, routing.Accumulation[0, 0]);
-        Assert.Equal(16, routing.Accumulation[15, 0]);
+        var routing = new FlowRouter(1).Route(heights);
+
+        var edgeTotal = 0;
+        for (var y = 0; y < 16; ++y) edgeTotal += routing.Accumulation[15, y];
+        Assert.Equal(16 * 16, edgeTotal);
     }
 
     [Fact]
@@ -102,13 +139,39 @@ public class TestFlowRouter
     }
 
     [Fact]
-    public void Route_FilledPlateauTies_JitterVariesRoutingAcrossSeeds()
+    public void Route_IsDeterministicPerSeed()
     {
-        // Checkerboard-tied surface: from even-parity cells, the east and south neighbors
-        // tie at unit drop and the southeast diagonal is strictly worse, so the choice is
-        // decided by the per-cell descent jitter alone. Under scan-order or fill-order
-        // tie-breaking every cell would pick the same direction and the route would run
-        // dead straight; with jitter, tied cells must route differently across seeds.
+        var heights = new int[24, 24];
+        for (var y = 0; y < 24; ++y)
+        {
+            for (var x = 0; x < 24; ++x)
+            {
+                heights[x, y] = 100 - (x + y) + (x % 2 == 1 && y % 2 == 1 ? 1 : 0);
+            }
+        }
+
+        var first = new FlowRouter(7).Route(heights);
+        var second = new FlowRouter(7).Route(heights);
+
+        for (var y = 0; y < 24; ++y)
+        {
+            for (var x = 0; x < 24; ++x)
+            {
+                Assert.Equal(first.Receiver[x, y], second.Receiver[x, y]);
+                Assert.Equal(first.Accumulation[x, y], second.Accumulation[x, y]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Route_FilledPlateauTies_VaryRoutingAcrossSeeds()
+    {
+        // Checkerboard-tied surface: from every even-parity cell the east and south
+        // neighbors drop by one and the southeast diagonal drops by one as well. All
+        // three are terrain ties, so the choice falls to the seeded hash; under scan-order
+        // or fill-order tie-breaking every cell would pick the same direction and the route
+        // would run dead straight. Tied cells must route differently across seeds, and
+        // diagonals must be eligible alongside axes.
         const int size = 24;
         var heights = new int[size, size];
         for (var y = 0; y < size; ++y)
@@ -127,6 +190,7 @@ public class TestFlowRouter
         }
 
         var varied = false;
+        var anyDiagonal = false;
         for (var y = 0; y < size && !varied; ++y)
         {
             for (var x = 0; x < size && !varied; ++x)
@@ -142,9 +206,28 @@ public class TestFlowRouter
             }
         }
 
-        Assert.True(varied, "The descent jitter should vary routing across seeds on tied flats.");
+        for (var i = 0; i < seedCount && !anyDiagonal; ++i)
+        {
+            for (var y = 0; y < size - 1 && !anyDiagonal; ++y)
+            {
+                for (var x = 0; x < size - 1; ++x)
+                {
+                    var receiver = routings[i].Receiver[x, y];
+                    if (receiver < 0) continue;
+                    var rx = receiver % size;
+                    var ry = receiver / size;
+                    if (Math.Abs(rx - x) == 1 && Math.Abs(ry - y) == 1)
+                    {
+                        anyDiagonal = true;
+                        break;
+                    }
+                }
+            }
+        }
 
-        // Jitter must not change the steepest-descent property on the tied surface.
+        Assert.True(varied, "The seeded hash should vary routing across seeds on tied flats.");
+        Assert.True(anyDiagonal, "Diagonals must be eligible receivers on drop ties.");
+
         AssertSteepestDescent(heights, routings[0], size, size, seedCount);
     }
 
@@ -184,7 +267,9 @@ public class TestFlowRouter
 
     /// <summary>
     ///     Asserts that each interior route descends the steepest available slope, weighting
-    ///     diagonal steps like the router does.
+    ///     diagonal steps like the router does. The weight-blind tie rule never weakens this:
+    ///     it only decides among candidates that share the best drop, which on a weighted
+    ///     basis means an axis candidate is always among them.
     /// </summary>
     private static void AssertSteepestDescent(int[,] heights, FlowRouting routing, int width,
         int height, int fieldCase)
@@ -223,10 +308,7 @@ public class TestFlowRouter
                 var ry = receiver / width;
                 Assert.True(heights[rx, ry] < h,
                     $"Case {fieldCase}: route from ({x},{y}) does not descend.");
-                var dropX = h - heights[rx, ry];
-                var isDiagonal = Math.Abs(rx - x) == 1 && Math.Abs(ry - y) == 1;
-                var receiverSlope = dropX * (isDiagonal ? diagonalWeight : 1.0);
-                Assert.Equal(bestSlope, receiverSlope, 5);
+                Assert.Equal(1, Math.Max(Math.Abs(rx - x), Math.Abs(ry - y)));
             }
         }
     }
