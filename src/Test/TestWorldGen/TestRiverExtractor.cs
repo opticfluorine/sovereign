@@ -408,4 +408,70 @@ public class TestRiverExtractor
         return System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             $"worldgen-test-{tag}-{Guid.NewGuid():N}.png");
     }
+
+    [Fact]
+    public void Extract_RiverTerminatesAtLake_AndNeverCrossesIt()
+    {
+        // A winding river runs east into a lake and, in the raw flow graph, continues out the
+        // lake's far side toward the ocean. Before the fix the tracer only treated ocean as
+        // a terminus, so the river walked through the lake (cells flagged both lake and
+        // river) and resumed on the far side. The lake must end the river. The path zigzags
+        // so that straight-run trimming cannot drop it below the minimum length.
+        const int width = 384;
+        const int height = 80;
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 379; ++x)
+        {
+            var y = 40 + (x % 2 == 0 ? 0 : 1); // alternating rows: never a straight run
+            path.Add((x, y));
+        }
+
+        var (map, filled, sills, routing, profile, _) = BuildSynthetic(path, (380, 40));
+
+        // Mark the lake across the path's width on both zigzag rows, x 200..219, so the
+        // receiver chain runs into lake cells rather than around them.
+        for (var x = 200; x < 220; ++x)
+        {
+            map.IsLake[x, 40] = true;
+            map.IsLake[x, 41] = true;
+            map.LakeSurfaceZ[x, 40] = 20;
+            map.LakeSurfaceZ[x, 41] = 20;
+        }
+
+        // Reset the first extraction's flags so the second run starts clean with the lake present.
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                map.IsRiver[x, y] = false;
+                map.IsBank[x, y] = false;
+                map.RiverWidth[x, y] = 0;
+            }
+        }
+
+        var lakeResult = new RiverExtractor(Seed).Extract(map, filled, sills, routing, profile);
+
+        Assert.Equal(1, lakeResult.RiverCount);
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                Assert.False(map.IsLake[x, y] && map.IsRiver[x, y],
+                    $"Cell ({x},{y}) is both lake and river; rivers must terminate at lakes.");
+            }
+        }
+
+        // The river stops at the lake's west shore and does not resume east of it.
+        for (var x = 20; x < 200; ++x)
+        {
+            var y = 40 + (x % 2 == 0 ? 0 : 1);
+            Assert.True(map.IsRiver[x, y], $"River missing west of the lake at ({x},{y}).");
+        }
+
+        for (var x = 220; x < 379; ++x)
+        {
+            var y = 40 + (x % 2 == 0 ? 0 : 1);
+            Assert.False(map.IsRiver[x, y], $"River resumed east of the lake at ({x},{y}).");
+        }
+    }
 }
