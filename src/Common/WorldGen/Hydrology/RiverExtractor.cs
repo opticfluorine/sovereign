@@ -205,10 +205,14 @@ public sealed class RiverExtractor
 
     /// <summary>
     ///     Extracts rivers: maximal downstream paths of cells whose accumulation reaches the
-    ///     river threshold, starting at cells with no above-threshold upstream. Rivers are
-    ///     filtered by the profile minimum length and capped at the profile maximum count,
-    ///     then trimmed of overlong straight runs. Rivers left shorter than the minimum
-    ///     length by trimming drop out entirely.
+    ///     river threshold, starting at cells with no above-threshold upstream. Traces that
+    ///     share cells are collapsed to one representative channel (tributaries that merge
+    ///     with a main stem otherwise spend the budget on duplicates). Channels are then
+    ///     selected up to the profile maximum count: first the longest channel of every
+    ///     map tile is guaranteed a slot so no watershed can monopolize the budget, then
+    ///     remaining slots go to the longest channels overall. Selected channels are
+    ///     trimmed of overlong straight runs; rivers left shorter than the minimum length
+    ///     by trimming drop out entirely.
     /// </summary>
     /// <param name="map">Terrain map to update.</param>
     /// <param name="routing">Flow routing over the filled surface.</param>
@@ -239,11 +243,8 @@ public sealed class RiverExtractor
             }
         }
 
-        var selected = paths
-            .OrderByDescending(p => p.Count)
-            .ThenBy(p => HashKey(p[0]))
-            .Take(rivers.MaxCount)
-            .ToList();
+        var channels = CollapseToChannels(paths, width);
+        var selected = SelectChannels(channels, rivers.MaxCount, width);
 
         var trimmed = new HashSet<int>();
         foreach (var path in selected)
@@ -268,6 +269,126 @@ public sealed class RiverExtractor
         }
 
         return (survivors.Count, longestStraightRun);
+    }
+
+    /// <summary>
+    ///     Collapses traced paths to one representative channel per merged channel. Paths
+    ///     sharing any cell belong to the same channel (a tributary and its main stem); the
+    ///     longest path of each group represents it, ties broken by source hash for
+    ///     determinism.
+    /// </summary>
+    /// <param name="paths">Traced paths.</param>
+    /// <param name="width">Footprint width.</param>
+    /// <returns>One representative path per channel, ordered by descending length.</returns>
+    private List<List<(int X, int Y)>> CollapseToChannels(
+        List<List<(int X, int Y)>> paths, int width)
+    {
+        var cellOwners = new Dictionary<int, List<int>>();
+        for (var i = 0; i < paths.Count; ++i)
+        {
+            foreach (var (x, y) in paths[i])
+            {
+                var key = y * width + x;
+                if (!cellOwners.TryGetValue(key, out var owners))
+                {
+                    owners = new List<int>();
+                    cellOwners[key] = owners;
+                }
+
+                owners.Add(i);
+            }
+        }
+
+        var parent = new int[paths.Count];
+        for (var i = 0; i < parent.Length; ++i) parent[i] = i;
+
+        int Find(int i)
+        {
+            while (parent[i] != i)
+            {
+                parent[i] = parent[parent[i]];
+                i = parent[i];
+            }
+
+            return i;
+        }
+
+        foreach (var owners in cellOwners.Values)
+        {
+            for (var j = 1; j < owners.Count; ++j)
+            {
+                var a = Find(owners[0]);
+                var b = Find(owners[j]);
+                if (a != b) parent[b] = a;
+            }
+        }
+
+        var channels = paths
+            .Select((path, index) => (Path: path, Index: index))
+            .GroupBy(pair => Find(pair.Index))
+            .Select(group => group
+                .OrderByDescending(pair => pair.Path.Count)
+                .ThenBy(pair => HashKey(pair.Path[0]))
+                .First().Path)
+            .OrderByDescending(p => p.Count)
+            .ThenBy(p => HashKey(p[0]))
+            .ToList();
+        return channels;
+    }
+
+    /// <summary>
+    ///     Selects channels for carving within the maximum count. The longest channel of
+    ///     every map tile is guaranteed a slot first so no watershed can monopolize the
+    ///     budget; remaining slots go to the longest channels overall. Ties are broken by
+    ///     source hash for determinism.
+    /// </summary>
+    /// <param name="channels">Channel representatives, ordered by descending length.</param>
+    /// <param name="maxCount">Maximum number of channels to select.</param>
+    /// <param name="width">Footprint width.</param>
+    /// <returns>The selected channels.</returns>
+    private List<List<(int X, int Y)>> SelectChannels(
+        List<List<(int X, int Y)>> channels, int maxCount, int width)
+    {
+        if (maxCount == 0 || channels.Count == 0) return new List<List<(int X, int Y)>>();
+        if (channels.Count <= maxCount) return channels;
+
+        const int TileSize = 256;
+        Func<List<(int X, int Y)>, int> tileOf = path => path[0].Item1 / TileSize
+            + width / TileSize * (path[0].Item2 / TileSize);
+        var tileSlots = new Dictionary<int, List<List<(int X, int Y)>>>();
+        foreach (var channel in channels)
+        {
+            var tile = tileOf(channel);
+            if (!tileSlots.TryGetValue(tile, out var list))
+            {
+                list = new List<List<(int X, int Y)>>();
+                tileSlots[tile] = list;
+            }
+
+            list.Add(channel);
+        }
+
+        var selected = tileSlots.Values
+            .Where(list => list.Count > 0)
+            .Select(list => list[0])
+            .OrderByDescending(p => p.Count)
+            .ThenBy(p => HashKey(p[0]))
+            .Take(maxCount)
+            .ToList();
+
+        if (selected.Count < maxCount)
+        {
+            var chosen = new HashSet<List<(int X, int Y)>>(selected);
+            foreach (var channel in channels)
+            {
+                if (selected.Count >= maxCount) break;
+                if (chosen.Contains(channel)) continue;
+                selected.Add(channel);
+                chosen.Add(channel);
+            }
+        }
+
+        return selected;
     }
 
     /// <summary>
