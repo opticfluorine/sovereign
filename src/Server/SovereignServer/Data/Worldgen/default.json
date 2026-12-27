@@ -17,7 +17,7 @@
     { "floorZ": -48, "headroom": 2 }
   ],
   "rivers": {
-    "maxCount": 40,
+    "maxCount": 200,
     "minLength": 64
   },
   "caves": {

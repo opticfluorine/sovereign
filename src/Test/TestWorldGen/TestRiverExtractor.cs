@@ -474,4 +474,199 @@ public class TestRiverExtractor
             Assert.False(map.IsRiver[x, y], $"River resumed east of the lake at ({x},{y}).");
         }
     }
+
+    /// <summary>
+    ///     Builds a flat synthetic surface whose flow routing follows each given path into
+    ///     the ocean, then extracts rivers over it.
+    /// </summary>
+    /// <param name="paths">River paths in downstream order, one per channel.</param>
+    /// <param name="mouth">Ocean cell that every path's last cell drains into.</param>
+    /// <param name="maxCount">Profile maximum river count.</param>
+    /// <param name="minLength">Profile minimum river length.</param>
+    /// <param name="joinTarget">If set, the last path's last cell drains into this cell
+    /// instead of the ocean mouth (a tributary joining a main stem).</param>
+    /// <returns>The map and extraction result.</returns>
+    private static (TerrainMap Map, RiverExtractionResult Result) BuildSyntheticMulti(
+        IReadOnlyList<IReadOnlyList<(int X, int Y)>> paths, (int X, int Y) mouth,
+        int maxCount = 8, int minLength = 16, (int X, int Y)? joinTarget = null)
+    {
+        const int width = 384;
+        const int height = 80;
+
+        var map = new TerrainMap
+        {
+            Width = width,
+            Height = height,
+            Heights = new int[width, height],
+            IsOcean = new bool[width, height],
+            IsCliff = new bool[width, height],
+            IsBeach = new bool[width, height],
+            IsRiver = new bool[width, height],
+            RiverWidth = new int[width, height],
+            IsBank = new bool[width, height],
+            IsLake = new bool[width, height],
+            LakeSurfaceZ = new int[width, height]
+        };
+
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                map.Heights[x, y] = 20;
+            }
+        }
+
+        for (var x = 380; x < width; ++x)
+        {
+            for (var y = 0; y < height; ++y)
+            {
+                map.Heights[x, y] = 0;
+                map.IsOcean[x, y] = true;
+            }
+        }
+
+        var receiver = new int[width, height];
+        var accumulation = new int[width, height];
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                receiver[x, y] = -1;
+                accumulation[x, y] = 1;
+            }
+        }
+
+        foreach (var path in paths)
+        {
+            foreach (var (x, y) in path)
+            {
+                receiver[x, y] = mouth.Y * width + mouth.X;
+                accumulation[x, y] = 4096;
+            }
+
+            for (var i = 0; i < path.Count - 1; ++i)
+            {
+                var next = path[i + 1];
+                receiver[path[i].X, path[i].Y] = next.Y * width + next.X;
+            }
+        }
+
+        if (joinTarget is { } join)
+        {
+            var lastPath = paths[^1];
+            var lastCell = lastPath[^1];
+            receiver[lastCell.X, lastCell.Y] = join.Y * width + join.X;
+        }
+
+        var routing = new FlowRouting { Receiver = receiver, Accumulation = accumulation };
+        var profile = new WorldGenProfile
+        {
+            Width = width,
+            Height = height,
+            SeaLevelZ = 12,
+            SurfaceMaxZ = 28,
+            RockFloorZ = -63,
+            BedrockZ = -64,
+            BedrockTemplate = "Bedrock",
+            StoneBands = new List<StoneBand>
+            {
+                new() { FromZ = -63, ToZ = -1, Template = "Basalt" }
+            },
+            Rivers = new RiverOptions { MaxCount = maxCount, MinLength = minLength }
+        };
+
+        var filled = (int[,])map.Heights.Clone();
+        var sills = (int[,])map.Heights.Clone();
+        var result = new RiverExtractor(Seed).Extract(map, filled, sills, routing, profile);
+        return (map, result);
+    }
+
+    [Fact]
+    public void Extract_TributaryAndMainStem_CollapseToOneChannel()
+    {
+        // A main stem with a tributary that merges into it: both traces share the tail
+        // cells, so they are one channel and only one river is selected - not two
+        // overlapping rivers spending the budget twice.
+        var stem = new List<(int X, int Y)>();
+        for (var x = 20; x < 200; ++x)
+        {
+            stem.Add((x, 40 + (x % 2 == 0 ? 0 : 1)));
+        }
+
+        var tributary = new List<(int X, int Y)>();
+        for (var x = 60; x < 140; ++x)
+        {
+            tributary.Add((x, 20)); // straight approach row, joins the stem from the north
+        }
+
+        tributary.AddRange(new[] { (139, 21), (139, 22), (139, 23), (139, 24), (139, 25),
+            (139, 26), (139, 27), (139, 28), (139, 29), (139, 30), (139, 31), (139, 32),
+            (139, 33), (139, 34), (139, 35), (139, 36), (139, 37), (139, 38), (139, 39),
+            (139, 41) });
+        // The tributary's last cell (139,41) is 8-adjacent to the stem's (140,40) chain and
+        // drains into it, so the two traces share downstream cells but no cell is written
+        // by both paths' wiring loops.
+
+        var (map, result) = BuildSyntheticMulti(new[] { stem, tributary }, (380, 40),
+            joinTarget: (140, 40));
+
+        Assert.Equal(1, result.RiverCount);
+
+        var riverCells = 0;
+        for (var y = 0; y < 80; ++y)
+        {
+            for (var x = 0; x < 384; ++x)
+            {
+                if (map.IsRiver[x, y]) ++riverCells;
+            }
+        }
+
+        // One channel: the main stem (180 cells) beats the tributary (82 cells).
+        Assert.True(riverCells >= stem.Count - 4,
+            $"Expected roughly one stem-worth of river cells, found {riverCells}.");
+    }
+
+    [Fact]
+    public void Extract_TileGuarantee_SelectsShortRiverInEmptyTile_OverLongerRiverInCrowdedTile()
+    {
+        // Four rivers in the same tile and one in another tile. The lone river keeps its
+        // tile's guarantee even though every shared-tile river is longer; the crowded
+        // tile fills the remaining budget with its longest.
+        var crowded = new List<List<(int X, int Y)>>();
+        for (var row = 0; row < 4; ++row)
+        {
+            var path = new List<(int X, int Y)>();
+            for (var x = 20; x < 200; ++x)
+            {
+                path.Add((x, 8 + row * 4 + (x % 2 == 0 ? 0 : 1)));
+            }
+
+            crowded.Add(path);
+        }
+
+        var lone = new List<(int X, int Y)>();
+        for (var x = 260; x < 300; ++x)
+        {
+            lone.Add((x, 40 + (x % 2 == 0 ? 0 : 1)));
+        }
+
+        var paths = new List<IReadOnlyList<(int X, int Y)>>(crowded) { lone };
+        var (map, result) = BuildSyntheticMulti(paths, (380, 40), maxCount: 4);
+
+        Assert.Equal(4, result.RiverCount);
+
+        // The lone tile's river (row 40, east of x=256) must be among the four.
+        var loneIsRiver = false;
+        for (var x = 260; x < 300; ++x)
+        {
+            if (map.IsRiver[x, 40 + (x % 2 == 0 ? 0 : 1)])
+            {
+                loneIsRiver = true;
+                break;
+            }
+        }
+
+        Assert.True(loneIsRiver,
+            "The only river in its tile was dropped although a tile slot was open.");
+    }
 }

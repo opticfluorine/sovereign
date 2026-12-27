@@ -77,9 +77,11 @@ public class TestWorldGenPipeline
     ///     the actual hash from the assertion failure message, then update this constant.
     ///     Hashing pixel buffers instead of PNG file bytes keeps PNG encoding choices (e.g.
     ///     compression) out of the golden contract. Generated on x64 Debian, .NET 10.0.12.
+    ///     Regenerated for the river selection rework (channel dedupe + tile-guaranteed
+    ///     spread, maxCount 200). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "7440B3C3F91752292F632A40D89C9CF81A51F56FD2AF24EC9E9681926466518A";
+        "1DE790946DDA84A8BB84F37E4E1B8BF27D8EFF227509AB0F938C6BFDC5FF3166";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -93,7 +95,7 @@ public class TestWorldGenPipeline
     ///     continentalness octave, contrast stretch) on x64 Debian, .NET 10.0.12.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "7C972F970465185C3DBC80607A6BE824CDD784E78D27371F509B678A23FD55AE";
+        "6CE50B8A6475192404F15E0C4710163A695D13DA1D4AC5EC7C44328A8871EF79";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -107,7 +109,7 @@ public class TestWorldGenPipeline
     ///     hash from the assertion failure message, then update this constant.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "1FB9C3F05CF4410BFEA45E13DC9CD87B3060BDEF96BEAA9575E21317088283D9";
+        "1221A84CC3FB0ED12CF6807DBF9894E34312F40F8F78AC0621FF7A79099922E4";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -846,7 +848,7 @@ public class TestWorldGenPipeline
     ///     crossing them). x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "A69065F150F405152CEB65160546135C948EF8FC0C448E4DDB8DBB5A601A97A3";
+        "F28A3DB4370EC4ABEFD79080537C4873D3AAF2BCF0D857DCD39B15256B91D7CF";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -859,7 +861,7 @@ public class TestWorldGenPipeline
     ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "95D70ACA791BDE72EF3F60CEB1D6C778A960A64FDD923908716DCA13487D6F89";
+        "229EA3D53502CB4C8BE2CB27D7AD6DF170E31F74689A64FB036F59590BB67B75";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
@@ -1044,7 +1046,7 @@ public class TestWorldGenPipeline
     ///     Pinned for the worldgen caves card on x64 Debian, .NET 10.0.12.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "32E994AFDEF0BE6679C6ABD1734047335F7E37C0CBAE54AF61731E4A24EF88DA";
+        "BCB389E55A3848C0B4F44B150F5F1824BCB6485C4C938AF5A70E2E8FEF2F36AF";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()
