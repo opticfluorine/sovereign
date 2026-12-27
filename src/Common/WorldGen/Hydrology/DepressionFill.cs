@@ -33,6 +33,44 @@ namespace Sovereign.WorldGen.Hydrology;
 public static class DepressionFill
 {
     /// <summary>
+    ///     Fixed-point scale applied to terrain heights when building the routing surface.
+    ///     The epsilon increment is 1-2 units per flood step; in block units that is 1-2
+    ///     blocks per step, which accumulates over hundreds of steps into a ramp of hundreds
+    ///     of blocks - far larger than the terrain's own relief - and turns the routing
+    ///     surface into a distance-from-border cone. At 1024 units per block the increment
+    ///     is 1/1024-2/1024 of a block: enough to drain flats, far too small to overrule
+    ///     real slopes.
+    /// </summary>
+    public const int RoutingScale = 1024;
+
+    /// <summary>
+    ///     Builds the epsilon-filled routing surface for terrain heights given in blocks:
+    ///     heights are scaled by <see cref="RoutingScale" /> so the epsilon increments are
+    ///     sub-block, then filled. The returned heights are in routing units (1024 per
+    ///     block), not blocks.
+    /// </summary>
+    /// <param name="heights">Terrain heights in blocks, indexed [x, y]; not modified.</param>
+    /// <param name="cancellationToken">Token observed between heap pops.</param>
+    /// <returns>The routing surface in routing units.</returns>
+    public static int[,] BuildRoutingSurface(int[,] heights,
+        CancellationToken cancellationToken = default)
+    {
+        var width = heights.GetLength(0);
+        var height = heights.GetLength(1);
+        var surface = new int[width, height];
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                surface[x, y] = heights[x, y] * RoutingScale;
+            }
+        }
+
+        Fill(surface, useEpsilon: true, cancellationToken);
+        return surface;
+    }
+
+    /// <summary>
     ///     Fills depressions in the given height field in place so that every cell drains to the
     ///     border, with per-cell epsilon increments along the fill path for flat spills. The
     ///     epsilon lives only in the routing surface, never in the terrain map.

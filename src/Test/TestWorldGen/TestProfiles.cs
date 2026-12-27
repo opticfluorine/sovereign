@@ -62,7 +62,10 @@ internal static class TestProfiles
     ///     but unused until the cave generation card. The terrain section retunes the field
     ///     for the small footprint: the shipped wavelength and thresholds, calibrated at the
     ///     2048x2048 reference footprint, leave the border falloff dominant at this size and
-    ///     the map too archipelagic for river drainage.
+    ///     the map too archipelagic for river drainage. The river minimum length is retuned
+    ///     for the footprint too: terrain-following drainage on a 128 world yields headwater
+    ///     paths of at most ~14 cells, so the shipped minLength of 64 (and even 16) would
+    ///     leave no rivers at all.
     /// </summary>
     /// <returns>Profile.</returns>
     public static WorldGenProfile CreateSmall128()
@@ -86,7 +89,7 @@ internal static class TestProfiles
             {
                 new() { FloorZ = -32, Headroom = 2 }
             },
-            Rivers = new RiverOptions { MaxCount = 8, MinLength = 16 },
+            Rivers = new RiverOptions { MaxCount = 8, MinLength = 8 },
             Terrain = new TerrainOptions
             {
                 ContinentalnessWavelengthFactor = 1f,
