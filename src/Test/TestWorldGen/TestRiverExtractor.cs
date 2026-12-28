@@ -886,4 +886,149 @@ public class TestRiverExtractor
             Assert.False(map.IsRiver[x, 41]);
         }
     }
+
+    [Fact]
+    public void ExtractLakes_ClosedBasin_BecomesLake()
+    {
+        // A deep pit in an otherwise flat surface is a closed basin: it becomes a lake at
+        // its sill height.
+        var (map, result) = ExtractLakes(40, 40, m =>
+        {
+            for (var y = 8; y < 13; ++y)
+                for (var x = 8; x < 13; ++x)
+                    m.Heights[x, y] = 14;
+        });
+
+        Assert.Equal(1, result.LakeCount);
+        Assert.True(map.IsLake[10, 10]);
+        Assert.Equal(20, map.LakeSurfaceZ[10, 10]);
+    }
+
+    [Fact]
+    public void ExtractLakes_BasinTouchingOcean_IsNotLake()
+    {
+        // A sea occupies one side of a basin whose spill is 18 (an outlet channel to the
+        // border); a shallow land fringe occupies the other side. The fringe is only one
+        // block deep, so it would never be a lake on its own - the old component flood
+        // walked through the ocean floor (six deep relative to the sill), declared the
+        // component deep, and promoted the fringe to a lake at 18. The sea is not a lake
+        // floor: the fringe must stay land.
+        var (map, result) = ExtractLakes(40, 40, m =>
+        {
+            for (var y = 12; y < 25; ++y)
+            {
+                for (var x = 16; x < 22; ++x) m.Heights[x, y] = 17;
+                for (var x = 22; x < 30; ++x)
+                {
+                    m.Heights[x, y] = 12;
+                    m.IsOcean[x, y] = true;
+                }
+            }
+
+            for (var x = 30; x < 40; ++x) m.Heights[x, 18] = 18;
+        });
+
+        Assert.Equal(0, result.LakeCount);
+        for (var y = 12; y < 25; ++y)
+            for (var x = 16; x < 30; ++x)
+                Assert.False(map.IsLake[x, y], $"Cell ({x},{y}) was marked as a lake.");
+    }
+
+    [Fact]
+    public void ExtractLakes_DeepLandBasinTouchingOcean_IsNotLake()
+    {
+        // Same basin, but the land part is three deep relative to the sill - deep enough to
+        // pass the lake depth threshold on its own. It still opens onto the sea, so it is
+        // not a lake: the touch test drops the component.
+        var (map, result) = ExtractLakes(40, 40, m =>
+        {
+            for (var y = 12; y < 25; ++y)
+            {
+                for (var x = 16; x < 22; ++x) m.Heights[x, y] = 15;
+                for (var x = 22; x < 30; ++x)
+                {
+                    m.Heights[x, y] = 12;
+                    m.IsOcean[x, y] = true;
+                }
+            }
+
+            for (var x = 30; x < 40; ++x) m.Heights[x, 18] = 18;
+        });
+
+        Assert.Equal(0, result.LakeCount);
+        Assert.False(map.IsLake[18, 18]);
+    }
+
+    [Fact]
+    public void ExtractLakes_BasinDiagonallyTouchingOcean_IsNotLake()
+    {
+        // A deep basin that meets a single ocean cell only at a corner still opens onto the
+        // sea: the touch test is eight-directional.
+        var (map, result) = ExtractLakes(40, 40, m =>
+        {
+            for (var y = 10; y < 14; ++y)
+                for (var x = 10; x < 14; ++x)
+                    m.Heights[x, y] = 15;
+            m.Heights[14, 14] = 12;
+            m.IsOcean[14, 14] = true;
+        });
+
+        Assert.Equal(0, result.LakeCount);
+        Assert.False(map.IsLake[12, 12]);
+    }
+
+    /// <summary>
+    ///     Builds a flat synthetic map, applies the given carve, and runs lake extraction over
+    ///     its sill surface (no river options, so extraction stops after lakes).
+    /// </summary>
+    /// <param name="width">Map width.</param>
+    /// <param name="height">Map height.</param>
+    /// <param name="carve">Carve applied to the flat surface of height 20.</param>
+    /// <returns>The map and the extraction result.</returns>
+    private static (TerrainMap Map, RiverExtractionResult Result) ExtractLakes(int width, int height,
+        Action<TerrainMap> carve)
+    {
+        var map = new TerrainMap
+        {
+            Width = width,
+            Height = height,
+            Heights = new int[width, height],
+            IsOcean = new bool[width, height],
+            IsCliff = new bool[width, height],
+            IsBeach = new bool[width, height],
+            IsRiver = new bool[width, height],
+            RiverWidth = new int[width, height],
+            IsBank = new bool[width, height],
+            IsLake = new bool[width, height],
+            LakeSurfaceZ = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                map.Heights[x, y] = 20;
+        carve(map);
+
+        var sills = (int[,])map.Heights.Clone();
+        DepressionFill.Fill(sills, useEpsilon: false);
+        var profile = new WorldGenProfile
+        {
+            Width = width,
+            Height = height,
+            SeaLevelZ = 12,
+            SurfaceMaxZ = 28,
+            RockFloorZ = -63,
+            BedrockZ = -64,
+            BedrockTemplate = "Bedrock",
+            StoneBands = new List<StoneBand>
+            {
+                new() { FromZ = -63, ToZ = -1, Template = "Basalt" }
+            }
+        };
+        var routing = new FlowRouting
+        {
+            Receiver = new int[width, height],
+            Accumulation = new int[width, height]
+        };
+        var result = new RiverExtractor(Seed).Extract(map, (int[,])sills.Clone(), sills, routing, profile);
+        return (map, result);
+    }
 }

@@ -120,7 +120,10 @@ public sealed class RiverExtractor
 
     /// <summary>
     ///     Marks lakes: connected depressions deep enough to hold water. The water plane sits
-    ///     at the sill height of the depression.
+    ///     at the sill height of the depression. A lake must be a closed basin: ocean cells are
+    ///     never part of a lake component and a component that touches the ocean (in any of the
+    ///     eight directions) is not a lake, because the sea is a fixed water plane at sea level
+    ///     and a basin that opens onto it drains to it instead of standing at the basin's sill.
     /// </summary>
     /// <param name="map">Terrain map to update.</param>
     /// <param name="sillHeights">Sill-filled surface.</param>
@@ -132,6 +135,7 @@ public sealed class RiverExtractor
         var height = profile.Height;
         var component = new int[width, height];
         var deepComponents = new HashSet<int>();
+        var oceanAdjacentComponents = new HashSet<int>();
         var landLakes = new HashSet<int>();
         var componentCount = 0;
 
@@ -141,6 +145,7 @@ public sealed class RiverExtractor
             for (var x = 0; x < width; ++x)
             {
                 if (component[x, y] != 0) continue;
+                if (map.IsOcean[x, y]) continue;
                 if (sillHeights[x, y] - map.Heights[x, y] < 1) continue;
 
                 ++componentCount;
@@ -163,13 +168,24 @@ public sealed class RiverExtractor
             }
         }
 
+        // A basin that touches the sea is not closed: drop the whole component.
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                var c = component[x, y];
+                if (c == 0 || oceanAdjacentComponents.Contains(c)) continue;
+                if (TouchesOcean(map, x, y)) oceanAdjacentComponents.Add(c);
+            }
+        }
+
         for (var y = 0; y < height; ++y)
         {
             for (var x = 0; x < width; ++x)
             {
                 var c = component[x, y];
                 if (c == 0 || !deepComponents.Contains(c)) continue;
-                if (map.IsOcean[x, y]) continue;
+                if (oceanAdjacentComponents.Contains(c)) continue;
 
                 map.IsLake[x, y] = true;
                 // A lake cell is water, not beach, for the same reason as river cells.
@@ -180,6 +196,33 @@ public sealed class RiverExtractor
         }
 
         return landLakes.Count;
+    }
+
+    /// <summary>
+    ///     Determines whether a cell is adjacent (in any of the eight directions) to an ocean
+    ///     cell.
+    /// </summary>
+    /// <param name="map">Terrain map to inspect.</param>
+    /// <param name="x">Cell X coordinate.</param>
+    /// <param name="y">Cell Y coordinate.</param>
+    /// <returns>true if an ocean neighbor exists, false otherwise.</returns>
+    private static bool TouchesOcean(TerrainMap map, int x, int y)
+    {
+        var width = map.Width;
+        var height = map.Height;
+        for (var dy = -1; dy <= 1; ++dy)
+        {
+            for (var dx = -1; dx <= 1; ++dx)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var nx = x + dx;
+                var ny = y + dy;
+                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                if (map.IsOcean[nx, ny]) return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -198,6 +241,7 @@ public sealed class RiverExtractor
         var width = component.GetLength(0);
         var height = component.GetLength(1);
         if (x < 0 || x >= width || y < 0 || y >= height) return;
+        if (map.IsOcean[x, y]) return;
         if (component[x, y] != 0) return;
         if (sillHeights[x, y] - map.Heights[x, y] < 1) return;
 
@@ -302,23 +346,24 @@ public sealed class RiverExtractor
         var height = profile.Height;
         var minFloor = profile.RockFloorZ + 8;
 
-        void Stamp(int wx, int wy, int floorHeight, int riverWidth, bool requireDrain = true)
+        bool Stamp(int wx, int wy, int floorHeight, int riverWidth, bool requireDrain = true)
         {
-            if (wx < 0 || wy < 0 || wx >= width || wy >= height) return;
-            if (map.IsOcean[wx, wy] || map.IsLake[wx, wy]) return;
-            if (map.IsRiver[wx, wy]) return;
+            if (wx < 0 || wy < 0 || wx >= width || wy >= height) return false;
+            if (map.IsRiver[wx, wy]) return true;
+            if (map.IsOcean[wx, wy] || map.IsLake[wx, wy]) return false;
             if (requireDrain)
             {
                 var recv = routing.Receiver[wx, wy];
-                if (recv < 0) return;
+                if (recv < 0) return false;
                 var frx = recv % width; var fry = recv / width;
-                if (!(map.IsRiver[frx, fry] || map.IsOcean[frx, fry] || map.IsLake[frx, fry])) return;
-                if (map.IsRiver[frx, fry] && map.RiverWidth[frx, fry] < riverWidth) return;
+                if (!(map.IsRiver[frx, fry] || map.IsOcean[frx, fry] || map.IsLake[frx, fry])) return false;
+                if (map.IsRiver[frx, fry] && map.RiverWidth[frx, fry] < riverWidth) return false;
             }
             map.IsRiver[wx, wy] = true;
             map.IsBeach[wx, wy] = false;
             map.RiverWidth[wx, wy] = riverWidth;
             map.Heights[wx, wy] = Math.Max(floorHeight, minFloor);
+            return true;
         }
 
         foreach (var path in paths)
@@ -346,9 +391,13 @@ public sealed class RiverExtractor
                     var leftY = dx * dy > 0 ? y + dy : y;
                     var rightX = dx * dy > 0 ? x + dx : x;
                     var rightY = dx * dy > 0 ? y : y + dy;
-                    Stamp(leftX, leftY, map.Heights[x, y], riverWidth, requireDrain: false);
-                    if (riverWidth >= 2)
+                    var bridged = Stamp(leftX, leftY, map.Heights[x, y], riverWidth, requireDrain: false);
+                    if (riverWidth >= 2 || !bridged)
                     {
+                        // The left corner of a diagonal step is the bridge that keeps the
+                        // channel cardinal-connected; when it is water (a river running
+                        // along a shoreline) the corner cannot be stamped, so fall back to
+                        // the other corner.
                         Stamp(rightX, rightY, map.Heights[x, y], riverWidth, requireDrain: false);
                     }
                 }
