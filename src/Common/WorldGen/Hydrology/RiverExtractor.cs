@@ -270,7 +270,74 @@ public sealed class RiverExtractor
             MarkRiver(map, routing, path, profile);
         }
 
+        WidenRivers(map, routing, survivors, profile);
+
         return (survivors.Count, longestStraightRun);
+    }
+
+    /// <summary>
+    ///     Widens each river channel to its graded width. The traced path is the channel
+    ///     centreline (one cell wide); the <see cref="TerrainMap.RiverWidth" /> graded from
+    ///     flow accumulation is stamped across the flow direction: a graded width of two
+    ///     adds the cell on the left of the flow, three adds both sides. Widened cells are
+    ///     carved to the channel floor so the water column reads flat across the channel.
+    ///
+    ///     A side cell is only stamped when its own flow receiver is a river or water cell
+    ///     and that receiver is at least as wide: the widened cell must genuinely drain into
+    ///     the channel, and the width gradient must stay non-decreasing downstream.
+    /// </summary>
+    /// <param name="map">Terrain map to update.</param>
+    /// <param name="routing">Flow routing over the filled surface, giving the downstream
+    /// direction of each centreline cell.</param>
+    /// <param name="paths">Extracted channel centrelines.</param>
+    /// <param name="profile">World generation profile.</param>
+    private static void WidenRivers(TerrainMap map, FlowRouting routing,
+        List<List<(int X, int Y)>> paths, WorldGenProfile profile)
+    {
+        var width = profile.Width;
+        var height = profile.Height;
+        var minFloor = profile.RockFloorZ + 8;
+
+        void Stamp(int wx, int wy, int floorHeight, int riverWidth)
+        {
+            if (wx < 0 || wy < 0 || wx >= width || wy >= height) return;
+            if (map.IsOcean[wx, wy] || map.IsLake[wx, wy]) return;
+            if (map.IsRiver[wx, wy]) return;
+            var recv = routing.Receiver[wx, wy];
+            if (recv < 0) return;
+            var frx = recv % width; var fry = recv / width;
+            if (!(map.IsRiver[frx, fry] || map.IsOcean[frx, fry] || map.IsLake[frx, fry])) return;
+            if (map.IsRiver[frx, fry] && map.RiverWidth[frx, fry] < riverWidth) return;
+            map.IsRiver[wx, wy] = true;
+            map.IsBeach[wx, wy] = false;
+            map.RiverWidth[wx, wy] = riverWidth;
+            map.Heights[wx, wy] = Math.Max(floorHeight, minFloor);
+        }
+
+        foreach (var path in paths)
+        {
+            foreach (var (x, y) in path)
+            {
+                var riverWidth = map.RiverWidth[x, y];
+                if (riverWidth <= 1) continue;
+
+                var receiver = routing.Receiver[x, y];
+                if (receiver < 0) continue;
+                var dx = receiver % width - x;
+                var dy = receiver / width - y;
+                if (dx == 0 && dy == 0) continue;
+
+                // Perpendicular to the flow step: left of flow is (-dy, dx).
+                var px = -Math.Sign(dy);
+                var py = Math.Sign(dx);
+
+                Stamp(x + px, y + py, map.Heights[x, y], riverWidth);
+                if (riverWidth >= 3)
+                {
+                    Stamp(x - px, y - py, map.Heights[x, y], riverWidth);
+                }
+            }
+        }
     }
 
     /// <summary>

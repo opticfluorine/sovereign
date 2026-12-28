@@ -487,7 +487,8 @@ public class TestRiverExtractor
     /// <returns>The map and extraction result.</returns>
     private static (TerrainMap Map, RiverExtractionResult Result) BuildSyntheticMulti(
         IReadOnlyList<IReadOnlyList<(int X, int Y)>> paths, (int X, int Y) mouth,
-        int maxCount = 8, int minLength = 16, (int X, int Y)? joinTarget = null)
+        int maxCount = 8, int minLength = 16, (int X, int Y)? joinTarget = null,
+        bool drainSides = false, int pathAccumulation = 4096)
     {
         const int width = 384;
         const int height = 80;
@@ -540,13 +541,35 @@ public class TestRiverExtractor
             foreach (var (x, y) in path)
             {
                 receiver[x, y] = mouth.Y * width + mouth.X;
-                accumulation[x, y] = 4096;
+                accumulation[x, y] = pathAccumulation;
             }
 
             for (var i = 0; i < path.Count - 1; ++i)
             {
                 var next = path[i + 1];
                 receiver[path[i].X, path[i].Y] = next.Y * width + next.X;
+            }
+        }
+
+        if (drainSides)
+        {
+            // Side cells adjacent to the channel drain into it, so the widening pass may
+            // stamp them; cells that do not drain into river/water stay land.
+            int[] ddx = { 1, -1, 0, 0 };
+            int[] ddy = { 0, 0, 1, -1 };
+            foreach (var path in paths)
+            {
+                foreach (var (x, y) in path)
+                {
+                    for (var d = 0; d < 4; ++d)
+                    {
+                        var nx = x + ddx[d];
+                        var ny = y + ddy[d];
+                        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                        if (receiver[nx, ny] != -1) continue; // path cell or already wired
+                        receiver[nx, ny] = y * width + x;
+                    }
+                }
             }
         }
 
@@ -667,5 +690,69 @@ public class TestRiverExtractor
 
         Assert.True(loneIsRiver,
             "The only river in its tile was dropped although a tile slot was open.");
+    }
+
+    [Fact]
+    public void Extract_GradedWidth_WidensChannelToGradedWidth()
+    {
+        // A straight east channel at accumulation 4096 grades to width 3. Both side cells
+        // drain into the channel, so both are stamped and carved to the channel floor.
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 60; ++x) path.Add((x, 40));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40), drainSides: true);
+
+        Assert.Equal(1, result.RiverCount);
+        foreach (var (x, _) in path)
+        {
+            Assert.True(map.IsRiver[x, 41], $"South side of ({x},40) not widened.");
+            Assert.True(map.IsRiver[x, 39], $"North side of ({x},40) not widened.");
+            Assert.Equal(3, map.RiverWidth[x, 41]);
+            Assert.Equal(3, map.RiverWidth[x, 39]);
+            Assert.Equal(map.Heights[x, 40], map.Heights[x, 41]);
+            Assert.Equal(map.Heights[x, 40], map.Heights[x, 39]);
+        }
+
+        // No widening beyond the graded width: the next ring stays land.
+        Assert.False(map.IsRiver[40, 42]);
+        Assert.False(map.IsRiver[40, 38]);
+    }
+
+    [Fact]
+    public void Extract_WidthTwo_StampsOneSide()
+    {
+        // Accumulation 1024 grades to width 2: one extra cell, never both sides.
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 60; ++x) path.Add((x, 40));
+
+        var (map, _) = BuildSyntheticMulti(new[] { path }, (380, 40),
+            drainSides: true, pathAccumulation: 1024);
+
+        foreach (var (x, _) in path)
+        {
+            Assert.Equal(2, map.RiverWidth[x, 40]);
+            var widened = map.IsRiver[x, 39] || map.IsRiver[x, 41];
+            Assert.True(widened, $"No widened cell next to ({x},40).");
+            Assert.False(map.IsRiver[x, 39] && map.IsRiver[x, 41],
+                $"Both sides widened at width 2 near ({x},40).");
+        }
+    }
+
+    [Fact]
+    public void Extract_Widening_SkipsCellsThatDoNotDrainIntoTheChannel()
+    {
+        // Without side drainage the wide channel must stay one cell wide.
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 60; ++x) path.Add((x, 40));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40));
+
+        Assert.Equal(1, result.RiverCount);
+        for (var x = 20; x < 60; ++x)
+        {
+            Assert.True(map.IsRiver[x, 40]);
+            Assert.False(map.IsRiver[x, 39]);
+            Assert.False(map.IsRiver[x, 41]);
+        }
     }
 }

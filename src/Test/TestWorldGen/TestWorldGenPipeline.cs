@@ -85,9 +85,13 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "10CE4681DF563F0EF88B9ED8637563C4D49B4491E6AB3916AD3EA4797D09A104";
+        "1DB8F509D8348E15ADA4B106D135A696CE060B63BC978CD4B911CFB23313A83E";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -107,9 +111,13 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "EEF109AA65BE6CB56948901C2B6836EC2694E6754D36E29DB772CFC64B7DEA22";
+        "62079A62DABC74264EFC21B3BE901FCDBF365581BC474B18C4A68A68C0F7E48C";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -129,9 +137,13 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "5C4148D2D3ACDD8FCBEE488F634EF20529819F2D6749DA2D294EE300BCB5CB0F";
+        "2F539C4A491031BDD80D79FE047925DB718C97FBE3AD85B9542EBF4697F5B517";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -876,9 +888,13 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "3AE3729A387B93867F9D636AFA36C1B0A6A6A1A1A84DB2213E82A610611724CD";
+        "601D13048CB91CFE729A742D5F2F385B83432104DFB2A835A1C1F65A90D014E3";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -897,9 +913,13 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "FCB4F4D94EA7D232573F0C6FFB26BB53979012BCA6EB2F6DB584C6426AEFFD5A";
+        "AC519E9BDDEC18E911FF212695250F6614C5D4F5C78D43EC5724ABA0AC328CEA";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
