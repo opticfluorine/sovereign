@@ -2,7 +2,7 @@
   "width": 2048,
   "height": 2048,
   "seaLevelZ": 12,
-  "surfaceMaxZ": 28,
+  "surfaceMaxZ": 44,
   "rockFloorZ": -63,
   "bedrockZ": -64,
   "bedrockTemplate": "Bedrock",
@@ -43,8 +43,8 @@
     ]
   },
   "biomes": {
-    "snowcapZ": 26,
-    "alpineZ": 23,
+    "snowcapZ": 27,
+    "alpineZ": 24,
     "oceanFloorTemplate": "Gravel",
     "waterFloorTemplate": "Sand",
     "table": {

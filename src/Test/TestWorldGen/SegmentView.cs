@@ -40,7 +40,18 @@ public sealed class SegmentView
     /// </summary>
     public const string Air = "\0air";
 
-    private readonly Dictionary<(int X, int Y, int Z), string> cells = new();
+    /// <summary>
+    ///     Segment side length in blocks.
+    /// </summary>
+    private const int Side = 32;
+
+    /// <summary>
+    ///     Per-cell template names indexed by local (dx, dy, dz). A flat array rather than
+    ///     a dictionary: the retained-plan fixture caches every decoded segment it reads,
+    ///     and with the 44-height cap a sampled-column walk touches four z-layers of segments
+    ///     (thousands of views); one dictionary per 32^3 segment does not fit on a small host.
+    /// </summary>
+    private readonly string?[] cells = new string?[Side * Side * Side];
 
     private SegmentView(int segmentX, int segmentY, int segmentZ)
     {
@@ -71,7 +82,17 @@ public sealed class SegmentView
     /// <param name="y">World Y.</param>
     /// <param name="z">World Z.</param>
     /// <returns>Template name or <see cref="Air" />.</returns>
-    public string this[int x, int y, int z] => cells.GetValueOrDefault((x, y, z), Air);
+    public string this[int x, int y, int z]
+    {
+        get
+        {
+            var dx = x - SegmentX * Side;
+            var dy = y - SegmentY * Side;
+            var dz = z - SegmentZ * Side;
+            if (dx < 0 || dx >= Side || dy < 0 || dy >= Side || dz < 0 || dz >= Side) return Air;
+            return cells[(dz * Side + dy) * Side + dx] ?? Air;
+        }
+    }
 
     /// <summary>
     ///     Decodes a staged segment blob to per-cell template names. The palette is
@@ -103,25 +124,21 @@ public sealed class SegmentView
             namesById[id] = name;
         }
 
-        var baseX = segmentX * 32;
-        var baseY = segmentY * 32;
-        var baseZ = segmentZ * 32;
-
         void Place(int dx, int dy, int dz, BlockData block)
         {
-            view.cells[(baseX + dx, baseY + dy, baseZ + dz)] = block.BlockType == BlockDataType.Air
+            view.cells[(dz * Side + dy) * Side + dx] = block.BlockType == BlockDataType.Air
                 ? Air
                 : namesById.GetValueOrDefault(
                     EntityConstants.FirstTemplateEntityId + block.TemplateIdOffset,
                     "#" + block.TemplateIdOffset);
         }
 
-        for (var dz = 0; dz < 32; ++dz)
+        for (var dz = 0; dz < Side; ++dz)
         {
             var planeDefault = data.DefaultsPerPlane[dz];
-            for (var dy = 0; dy < 32; ++dy)
+            for (var dy = 0; dy < Side; ++dy)
             {
-                for (var dx = 0; dx < 32; ++dx)
+                for (var dx = 0; dx < Side; ++dx)
                 {
                     Place(dx, dy, dz, planeDefault);
                 }

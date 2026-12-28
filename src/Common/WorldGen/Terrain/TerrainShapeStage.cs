@@ -451,7 +451,11 @@ public sealed class TerrainShapeStage
     /// <summary>
     ///     Maps normalized continentalness to a base surface height. The mapping is piecewise
     ///     linear through the deep-ocean, shelf, and coast thresholds so that ocean cells lie
-    ///     below sea level, shelves just beneath it, and land above it.
+    ///     below sea level, shelves just beneath it, and land above it. The land ramp tops out
+    ///     below <see cref="WorldGenProfile.SurfaceMaxZ" /> by the mountain and roughness
+    ///     amplitudes: if the ramp reached the ceiling itself, high-continentalness interior
+    ///     would sit at the cap over a broad area and the ridge relief, clipped against it,
+    ///     would flatten into a tableland instead of rising to summits.
     /// </summary>
     /// <param name="continentalness">Normalized continentalness in [0, 1].</param>
     /// <param name="bands">Banded classification thresholds.</param>
@@ -474,7 +478,8 @@ public sealed class TerrainShapeStage
             return MapRange(continentalness, bands.ThresholdOcean, bands.ThresholdCoast, shelfZ, coastZ);
         }
 
-        return MapRange(continentalness, bands.ThresholdCoast, 1f, coastZ, profile.SurfaceMaxZ);
+        return MapRange(continentalness, bands.ThresholdCoast, 1f, coastZ,
+            profile.SurfaceMaxZ - MountainAmplitude - RoughnessAmplitude);
     }
 
     /// <summary>

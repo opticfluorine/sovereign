@@ -119,7 +119,7 @@ public sealed class ProfileValidator
     /// <summary>
     ///     Maximum intended difference between the terrain surface maximum and sea level.
     /// </summary>
-    private const int MaxIntendedSurfaceAboveSea = 24;
+    private const int MaxIntendedSurfaceAboveSea = 32;
 
     /// <summary>
     ///     Minimum allowed continentalness wavelength factor.

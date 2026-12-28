@@ -96,6 +96,16 @@ public sealed class SeededNoise
     private const float WarpOffset = 31.416f;
 
     /// <summary>
+    ///     Angle in radians by which each successive octave's sampling coordinates are
+    ///     rotated. The simplex lattice's preferred directions are fixed in noise space, so
+    ///     octaves sampled on the same lattice orientation reinforce into a map-wide
+    ///     directional bias (the ridged crests cluster along the lattice's diagonal
+    ///     directions). Rotating each octave decorrelates the lowest octaves' lattice
+    ///     orientations and leaves the sum isotropic.
+    /// </summary>
+    private const float OctaveRotationRadians = 0.5235988f;
+
+    /// <summary>
     ///     Default magnitude of the inner domain warp in noise-space.
     /// </summary>
     private const float DefaultInnerWarpAmplitude = 0.35f;
@@ -222,8 +232,7 @@ public sealed class SeededNoise
             total += amplitude * Sample(fx, fy);
             norm += amplitude;
             amplitude *= 0.5f;
-            fx *= 2f;
-            fy *= 2f;
+            (fx, fy) = NextOctave(fx, fy);
         }
 
         return total / norm;
@@ -281,8 +290,7 @@ public sealed class SeededNoise
             total += amplitude * ridge * ridge;
             norm += amplitude;
             amplitude *= 0.5f;
-            fx *= 2f;
-            fy *= 2f;
+            (fx, fy) = NextOctave(fx, fy);
         }
 
         return total / norm;
@@ -307,11 +315,28 @@ public sealed class SeededNoise
             total += amplitude * Sample(fx, fy);
             norm += amplitude;
             amplitude *= 0.5f;
-            fx *= 2f;
-            fy *= 2f;
+            (fx, fy) = NextOctave(fx, fy);
         }
 
         return total / norm;
+    }
+
+    /// <summary>
+    ///     Advances sampling coordinates to the next octave: doubles the frequency and rotates
+    ///     the coordinate frame by <see cref="OctaveRotationRadians" />. Rotation commutes with
+    ///     the frequency doubling, and applying it every octave accumulates a distinct
+    ///     orientation per octave so the octaves' lattice axes do not reinforce.
+    /// </summary>
+    /// <param name="fx">Current octave X coordinate in noise-space.</param>
+    /// <param name="fy">Current octave Y coordinate in noise-space.</param>
+    /// <returns>Coordinates for the next octave.</returns>
+    private static (float X, float Y) NextOctave(float fx, float fy)
+    {
+        var scaledX = fx * 2f;
+        var scaledY = fy * 2f;
+        var cos = MathF.Cos(OctaveRotationRadians);
+        var sin = MathF.Sin(OctaveRotationRadians);
+        return (scaledX * cos - scaledY * sin, scaledX * sin + scaledY * cos);
     }
 
     /// <summary>

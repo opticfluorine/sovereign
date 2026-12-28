@@ -79,7 +79,11 @@ public sealed class SeedRobustnessFixture
     /// <summary>
     ///     Loads the shipped default profile rescaled to the robustness footprint. The
     ///     layout is dropped so that the contract tested here is the terrain and biome
-    ///     section alone; layout honoring is tested at native scale.
+    ///     section alone; layout honoring is tested at native scale. The river minimum
+    ///     length is rescaled with the footprint: the shipped 64 blocks is calibrated for
+    ///     2048, and at 512 a quarter-scale drainage network yields headwater paths of at
+    ///     most 60 to 270 cells, so the shipped value would discard every river on a
+    ///     low-land seed.
     /// </summary>
     private static WorldGenProfile LoadProfile()
     {
@@ -88,6 +92,11 @@ public sealed class SeedRobustnessFixture
         profile.Height = Footprint;
         profile.Layout = null;
         profile.Preview = new PreviewOptions { MaxDimension = PreviewOptions.MinMaxDimension };
+        if (profile.Rivers is { } rivers)
+        {
+            rivers.MinLength = Math.Max(8, rivers.MinLength * Footprint / 2048);
+        }
+
         return profile;
     }
 
