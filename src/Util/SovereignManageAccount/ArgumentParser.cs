@@ -36,6 +36,11 @@ internal static class ArgumentParser
     public const string PasswordStdinOption = "--password-stdin";
 
     /// <summary>
+    ///     Option that restricts setadmin to a single player character.
+    /// </summary>
+    public const string PlayerOption = "--player";
+
+    /// <summary>
     ///     Determines whether the given arguments request the usage text.
     /// </summary>
     /// <param name="args">Command line arguments.</param>
@@ -104,7 +109,7 @@ internal static class ArgumentParser
     /// <returns>Parsed arguments, or null on a usage error.</returns>
     private static ParsedArguments? ParseSetAdmin(string dbPath, string[] rest, TextWriter errorOut)
     {
-        if (rest.Length != 2)
+        if (rest.Length < 2)
         {
             errorOut.WriteLine("setadmin requires a username and a value of true or false.");
             return null;
@@ -123,12 +128,46 @@ internal static class ArgumentParser
             return null;
         }
 
+        // Parse the optional player filter.
+        string? playerName = null;
+        var index = 2;
+        if (index < rest.Length)
+        {
+            if (rest[index] != PlayerOption)
+            {
+                errorOut.WriteLine($"Unknown option \"{rest[index]}\".");
+                return null;
+            }
+
+            if (index + 1 >= rest.Length)
+            {
+                errorOut.WriteLine($"The {PlayerOption} option requires a player name.");
+                return null;
+            }
+
+            playerName = rest[index + 1];
+            if (playerName.Length == 0 || playerName[0] == '-')
+            {
+                errorOut.WriteLine($"Unknown option \"{playerName}\".");
+                return null;
+            }
+
+            index += 2;
+        }
+
+        if (index < rest.Length)
+        {
+            errorOut.WriteLine($"Unknown option \"{rest[index]}\".");
+            return null;
+        }
+
         return new ParsedArguments
         {
             DatabasePath = dbPath,
             Command = ManageAccountCommand.SetAdmin,
             Username = username,
-            GrantAdmin = grantAdmin
+            GrantAdmin = grantAdmin,
+            PlayerName = playerName
         };
     }
 
@@ -141,6 +180,12 @@ internal static class ArgumentParser
     /// <returns>Parsed arguments, or null on a usage error.</returns>
     private static ParsedArguments? ParseSetPassword(string dbPath, string[] rest, TextWriter errorOut)
     {
+        if (Array.IndexOf(rest, PlayerOption) >= 0)
+        {
+            errorOut.WriteLine($"The {PlayerOption} option is only valid for setadmin.");
+            return null;
+        }
+
         if (rest.Length is < 1 or > 2)
         {
             errorOut.WriteLine("setpassword requires a username and optionally the "
@@ -185,6 +230,12 @@ internal static class ArgumentParser
     /// <returns>Parsed arguments, or null on a usage error.</returns>
     private static ParsedArguments? ParseList(string dbPath, string[] rest, TextWriter errorOut)
     {
+        if (Array.IndexOf(rest, PlayerOption) >= 0)
+        {
+            errorOut.WriteLine($"The {PlayerOption} option is only valid for setadmin.");
+            return null;
+        }
+
         // Check the flag before the arity so that an unsupported option such
         // as --player is reported as such rather than as an excess argument.
         if (rest.Length > 0 && (rest[0].Length == 0 || rest[0][0] == '-'))

@@ -22,7 +22,8 @@ namespace Sovereign.ManageAccount;
 internal enum ManageAccountCommand
 {
     /// <summary>
-    ///     Grants or revokes the admin role for all player characters of an account.
+    ///     Grants or revokes the admin role for all player characters of an account,
+    ///     or for a single named player character.
     /// </summary>
     SetAdmin,
 
@@ -57,6 +58,13 @@ internal sealed class ParsedArguments
     ///     without a username.
     /// </summary>
     public string? Username { get; init; }
+
+    /// <summary>
+    ///     Name of the single player character the command applies to
+    /// (setadmin only). Null to apply the command to every player character
+    /// of the account.
+    /// </summary>
+    public string? PlayerName { get; init; }
 
     /// <summary>
     ///     Whether admin privileges are granted (setadmin only).

@@ -550,6 +550,11 @@ public interface IPersistenceProvider : IDisposable
     IListPlayersWithAdminQuery ListPlayersWithAdminQuery { get; }
 
     /// <summary>
+    ///     IPlayerCharacterDeletedQuery for this persistence provider.
+    /// </summary>
+    IPlayerCharacterDeletedQuery PlayerCharacterDeletedQuery { get; }
+
+    /// <summary>
     ///     IListAccountsQuery for this persistence provider.
     /// </summary>
     IListAccountsQuery ListAccountsQuery { get; }

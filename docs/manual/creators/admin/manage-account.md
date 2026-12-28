@@ -27,12 +27,32 @@ Sovereign-ManageAccount Data/sovereign.db list alice
 
 ### setadmin
 
-**Usage:** `setadmin <username> <true|false>`
+**Usage:**
+
+```
+setadmin <username> <true|false>
+setadmin <username> <true|false> --player <name>
+```
 
 Grants (`true`) or revokes (`false`) the Admin role for **every player
 character** on the account. The Admin role is stored per player character, not
 per account, so all characters of the account are updated; each affected
-character is listed in the output.
+character is listed in the output. Note that `setadmin <account> false` clears
+Admin on **all** of that account's characters.
+
+Use the `--player <name>` filter when an account has multiple characters and
+only one should be granted or revoked. The player name is matched
+case-insensitively, and only that character is changed. For example:
+
+```
+Sovereign-ManageAccount Data/sovereign.db setadmin alice true
+Sovereign-ManageAccount Data/sovereign.db setadmin alice true --player alice-mule
+```
+
+If the named character does not belong to the account, the command exits with
+code 2 and lists the account's actual player names so the typo can be
+corrected. Deleted characters cannot be changed and are reported separately.
+The `--player` filter is valid only on `setadmin`.
 
 ### setpassword
 
