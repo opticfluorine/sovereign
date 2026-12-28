@@ -316,6 +316,52 @@ public sealed class TestInGameView : IDisposable
     }
 
     [Fact]
+    public void Render_FlipY_MirrorsTheWindowInYWithoutFlippingTheFaces()
+    {
+        var catalog = ColourCatalog(out var colours);
+        var renderer = new InGameViewRenderer(catalog, Templates(), new Dictionary<ulong, string>
+        {
+            [1] = "Stone"
+        }, 1);
+
+        ulong World(int x, int y, int z)
+        {
+            if (x < 0 || x >= BlockSide || y < 0 || y >= BlockSide) return 0UL;
+            if (z == 0) return 1UL;
+            if (y == 11 && z >= 1 && z <= 3) return 1UL;
+            return 0UL;
+        }
+
+        var original = renderer.Render(World, 0, 0, 0, 3);
+        var flipped = renderer.Render(World, 0, 0, 0, 3, flipY: true);
+        var mirroredWorld = renderer.Render((x, y, z) => World(x, BlockSide - 1 - y, z), 0, 0, 0, 3);
+
+        // flipY is a re-render of the Y-mirrored window, not a vertical flip of the
+        // finished image: it equals the ordinary render of the mirrored world.
+        Assert.Equal(mirroredWorld.Height, flipped.Height);
+        Assert.Equal(mirroredWorld.Pixels, flipped.Pixels);
+
+        var flippedByImage = new byte[original.Pixels.Length];
+        var stride = original.Width * 3;
+        for (var row = 0; row < original.Height; ++row)
+        {
+            Array.Copy(original.Pixels, row * stride, flippedByImage,
+                (original.Height - 1 - row) * stride, stride);
+        }
+
+        Assert.NotEqual(flippedByImage, flipped.Pixels);
+
+        // The wall column sits at y = 84 in the mirrored window (was y = 11) and is still
+        // drawn upright: ground top face at screen-up 84, wall front faces at 85..87, wall
+        // top face at 88.
+        var rows = flipped.Height;
+        AssertPixel(flipped, 0, rows - 1 - 84, colours[2]);
+        AssertPixel(flipped, 0, rows - 1 - 85, colours[1]);
+        AssertPixel(flipped, 0, rows - 1 - 87, colours[1]);
+        AssertPixel(flipped, 0, rows - 1 - 88, colours[2]);
+    }
+
+    [Fact]
     public void Render_WallHidesBlockDirectlyBehindIt()
     {
         var catalog = ColourCatalog(out var colours);

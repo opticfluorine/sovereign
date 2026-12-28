@@ -117,12 +117,24 @@ public sealed class InGameViewRenderer
     /// <param name="centerY">Any world block inside the center segment.</param>
     /// <param name="minZ">Lowest Z to render, inclusive.</param>
     /// <param name="maxZ">Highest Z to render, inclusive.</param>
+    /// <param name="flipY">When true the window is mirrored in Y before rendering: the
+    ///     image then has the top-down preview's orientation (its top edge is the low-Y
+    ///     side) with faces still drawn upright. The client projection itself puts +Y
+    ///     (north) up-screen; the preview writes row = Y, so its top is the low-Y side.</param>
     /// <returns>Rendered view.</returns>
-    public PreviewImage Render(string stagingDirectory, int centerX, int centerY, int minZ, int maxZ)
+    public PreviewImage Render(string stagingDirectory, int centerX, int centerY, int minZ, int maxZ,
+        bool flipY = false)
     {
         var (originX, originY) = SegmentSliceRenderer.WindowOrigin(centerX, centerY);
         var segments = LoadNeighbourhood(stagingDirectory, centerX, centerY, minZ, maxZ);
-        return RenderCore((x, y, z) => Lookup(segments, x, y, z), originX, originY, minZ, maxZ);
+        if (!flipY)
+        {
+            return RenderCore((x, y, z) => Lookup(segments, x, y, z), originX, originY, minZ, maxZ);
+        }
+
+        var mirror = 2 * originY + BlockSide - 1;
+        return RenderCore((x, y, z) => Lookup(segments, x, mirror - y, z), originX, originY, minZ,
+            maxZ);
     }
 
     /// <summary>
@@ -136,13 +148,19 @@ public sealed class InGameViewRenderer
     /// <param name="originY">Window origin Y (segment-aligned).</param>
     /// <param name="minZ">Lowest Z to render, inclusive.</param>
     /// <param name="maxZ">Highest Z to render, inclusive.</param>
+    /// <param name="flipY">When true the window is mirrored in Y (block row
+    ///     <c>y</c> reads world row <c>2 * originY + BlockSide - 1 - y</c>) before
+    ///     rendering, so the image has the top-down preview's orientation.</param>
     /// <returns>Rendered view.</returns>
     /// <exception cref="ArgumentException">If <paramref name="minZ" /> exceeds
     ///     <paramref name="maxZ" />.</exception>
     public PreviewImage Render(Func<int, int, int, ulong> blockAt, int originX, int originY, int minZ,
-        int maxZ)
+        int maxZ, bool flipY = false)
     {
-        return RenderCore(blockAt, originX, originY, minZ, maxZ);
+        if (!flipY) return RenderCore(blockAt, originX, originY, minZ, maxZ);
+
+        var mirror = 2 * originY + BlockSide - 1;
+        return RenderCore((x, y, z) => blockAt(x, mirror - y, z), originX, originY, minZ, maxZ);
     }
 
     /// <summary>
