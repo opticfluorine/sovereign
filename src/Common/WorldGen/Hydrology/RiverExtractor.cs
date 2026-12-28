@@ -327,14 +327,32 @@ public sealed class RiverExtractor
                 var dy = receiver / width - y;
                 if (dx == 0 && dy == 0) continue;
 
-                // Perpendicular to the flow step: left of flow is (-dy, dx).
-                var px = -Math.Sign(dy);
-                var py = Math.Sign(dx);
-
-                Stamp(x + px, y + py, map.Heights[x, y], riverWidth);
-                if (riverWidth >= 3)
+                // Perpendicular to the flow step: left of flow is (-dy, dx). On an axial
+                // step that gives the single side cell directly beside the centreline. On
+                // a diagonal step the side cells are the two step corners, (x+dx, y) and
+                // (x, y+dy); the diagonal offset would land off the channel where the
+                // receiver check rejects nearly every candidate.
+                if (dx != 0 && dy != 0)
                 {
-                    Stamp(x - px, y - py, map.Heights[x, y], riverWidth);
+                    var leftX = dx * dy > 0 ? x : x + dx;
+                    var leftY = dx * dy > 0 ? y + dy : y;
+                    var rightX = dx * dy > 0 ? x + dx : x;
+                    var rightY = dx * dy > 0 ? y : y + dy;
+                    Stamp(leftX, leftY, map.Heights[x, y], riverWidth);
+                    if (riverWidth >= 3)
+                    {
+                        Stamp(rightX, rightY, map.Heights[x, y], riverWidth);
+                    }
+                }
+                else
+                {
+                    var px = -Math.Sign(dy);
+                    var py = Math.Sign(dx);
+                    Stamp(x + px, y + py, map.Heights[x, y], riverWidth);
+                    if (riverWidth >= 3)
+                    {
+                        Stamp(x - px, y - py, map.Heights[x, y], riverWidth);
+                    }
                 }
             }
         }

@@ -89,9 +89,12 @@ public class TestWorldGenPipeline
     ///     two or three are stamped across the flow direction (only where the stamped
     ///     cell drains into the river or water, and only where the receiver is at least as
     ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "1DB8F509D8348E15ADA4B106D135A696CE060B63BC978CD4B911CFB23313A83E";
+        "8ADCA4A50B166ADA48B7EDCF7B504FC8C0D556A1D59FC29DD9B26F634C0CA4E1";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -115,9 +118,12 @@ public class TestWorldGenPipeline
     ///     two or three are stamped across the flow direction (only where the stamped
     ///     cell drains into the river or water, and only where the receiver is at least as
     ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "62079A62DABC74264EFC21B3BE901FCDBF365581BC474B18C4A68A68C0F7E48C";
+        "899F89D30E12F3FA9729A33B3BD54991ADDBE90B4EC4F4CCCF98D5B80E7B9444";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -141,9 +147,12 @@ public class TestWorldGenPipeline
     ///     two or three are stamped across the flow direction (only where the stamped
     ///     cell drains into the river or water, and only where the receiver is at least as
     ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "2F539C4A491031BDD80D79FE047925DB718C97FBE3AD85B9542EBF4697F5B517";
+        "AD8B2B4A533944104E5A455FEE2E1C2FA494E6F035379550D457CB3871B067C9";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -892,9 +901,12 @@ public class TestWorldGenPipeline
     ///     two or three are stamped across the flow direction (only where the stamped
     ///     cell drains into the river or water, and only where the receiver is at least as
     ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "601D13048CB91CFE729A742D5F2F385B83432104DFB2A835A1C1F65A90D014E3";
+        "C1C78DC2B138A7C1D846667E751B7AEC51CFA045CE8EDE21E46F14D494E3BBE7";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -917,9 +929,12 @@ public class TestWorldGenPipeline
     ///     two or three are stamped across the flow direction (only where the stamped
     ///     cell drains into the river or water, and only where the receiver is at least as
     ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "AC519E9BDDEC18E911FF212695250F6614C5D4F5C78D43EC5724ABA0AC328CEA";
+        "07F6ADD59C58D24CEAC0DE4C1CE5A86DEA45EDE6A8B2CEB0DE878EE0239198C0";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()

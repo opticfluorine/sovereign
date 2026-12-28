@@ -739,6 +739,31 @@ public class TestRiverExtractor
     }
 
     [Fact]
+    public void Extract_GradedWidth_DiagonalStepsWidenAtTheirCorners()
+    {
+        // A diagonal channel steps (x,y) -> (x+1,y+1): the cells beside the channel
+        // are the two corner cells of each step. Both drain into the channel, so at
+        // width 3 both corners are stamped and carved to the channel floor.
+        var path = new List<(int X, int Y)>();
+        for (var i = 0; i < 40; ++i) path.Add((20 + i, 20 + i));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40), drainSides: true);
+
+        Assert.Equal(1, result.RiverCount);
+        for (var i = 0; i < path.Count - 1; ++i)
+        {
+            var (x, y) = path[i];
+            Assert.Equal(3, map.RiverWidth[x, y]);
+            Assert.True(map.IsRiver[x + 1, y], $"Corner ({x + 1},{y}) of diagonal step not widened.");
+            Assert.True(map.IsRiver[x, y + 1], $"Corner ({x},{y + 1}) of diagonal step not widened.");
+            Assert.Equal(3, map.RiverWidth[x + 1, y]);
+            Assert.Equal(3, map.RiverWidth[x, y + 1]);
+            Assert.Equal(map.Heights[x, y], map.Heights[x + 1, y]);
+            Assert.Equal(map.Heights[x, y], map.Heights[x, y + 1]);
+        }
+    }
+
+    [Fact]
     public void Extract_Widening_SkipsCellsThatDoNotDrainIntoTheChannel()
     {
         // Without side drainage the wide channel must stay one cell wide.
