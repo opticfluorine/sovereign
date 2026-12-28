@@ -85,9 +85,20 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the cardinal-connectivity rule: a diagonal step stamps its
+    ///     step corner(s) unconditionally (min(width, 2) corners, one cell wider than an
+    ///     axial step), so the river mask is 4-connected with no corner-only joins.
+    ///     .NET 10.0.116, x64 Debian.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "10CE4681DF563F0EF88B9ED8637563C4D49B4491E6AB3916AD3EA4797D09A104";
+        "7D7582BC1347F0E8B5573A5CDD416D5E5595102CE35370D71CE5B54247DC3D70";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -107,9 +118,20 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the cardinal-connectivity rule: a diagonal step stamps its
+    ///     step corner(s) unconditionally (min(width, 2) corners, one cell wider than an
+    ///     axial step), so the river mask is 4-connected with no corner-only joins.
+    ///     .NET 10.0.116, x64 Debian.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "EEF109AA65BE6CB56948901C2B6836EC2694E6754D36E29DB772CFC64B7DEA22";
+        "E4DE63C130CDDDEDC70A26F050D003CE5EF339AA9A470D35222DBB45A50ECE73";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -129,9 +151,20 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the cardinal-connectivity rule: a diagonal step stamps its
+    ///     step corner(s) unconditionally (min(width, 2) corners, one cell wider than an
+    ///     axial step), so the river mask is 4-connected with no corner-only joins.
+    ///     .NET 10.0.116, x64 Debian.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "5C4148D2D3ACDD8FCBEE488F634EF20529819F2D6749DA2D294EE300BCB5CB0F";
+        "947B7E80EE0B43C4A45879DD933FEC4D7385AB6C8190773C2A05E8D6ED97A81A";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -876,9 +909,20 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the cardinal-connectivity rule: a diagonal step stamps its
+    ///     step corner(s) unconditionally (min(width, 2) corners, one cell wider than an
+    ///     axial step), so the river mask is 4-connected with no corner-only joins.
+    ///     .NET 10.0.116, x64 Debian.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "3AE3729A387B93867F9D636AFA36C1B0A6A6A1A1A84DB2213E82A610611724CD";
+        "55BDBAA0690E82117065FDD8F06AF9CDCFC7FC63123C065F7BD1D8F5CDE775F9";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -897,9 +941,20 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the river channel widening pass: cells whose graded RiverWidth is
+    ///     two or three are stamped across the flow direction (only where the stamped
+    ///     cell drains into the river or water, and only where the receiver is at least as
+    ///     wide), so rivers read 2-3 blocks wide. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the diagonal widening fix: diagonal steps widen at their two
+    ///     step-corner cells instead of the diagonal offset, which the receiver check
+    ///     almost always rejected. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the cardinal-connectivity rule: a diagonal step stamps its
+    ///     step corner(s) unconditionally (min(width, 2) corners, one cell wider than an
+    ///     axial step), so the river mask is 4-connected with no corner-only joins.
+    ///     .NET 10.0.116, x64 Debian.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "FCB4F4D94EA7D232573F0C6FFB26BB53979012BCA6EB2F6DB584C6426AEFFD5A";
+        "C1BD558CA051B8F5B99D076EC086C39717B89C00E731E88BA77C97B284F1FD7F";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()

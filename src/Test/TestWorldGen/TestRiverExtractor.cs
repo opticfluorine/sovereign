@@ -45,24 +45,84 @@ public class TestRiverExtractor
 
         Assert.True(result.RiverCount > 0, "The reference seed should produce rivers.");
 
-        for (var y = 0; y < profile.Height; ++y)
+        // Widened cells and diagonal step corners are stamped without a drainage check, so
+        // the reach-water property is a property of the river's 4-connected component: every
+        // river cell is cardinally connected (through river cells) to a cell whose receiver
+        // is ocean or lake. (Lakes are termini, so draining into a lake is valid.)
+        var seen = new bool[profile.Width, profile.Height];
+        var stack = new Stack<(int X, int Y)>();
+        for (var sy = 0; sy < profile.Height; ++sy)
         {
-            for (var x = 0; x < profile.Width; ++x)
+            for (var sx = 0; sx < profile.Width; ++sx)
             {
-                if (!map.IsRiver[x, y]) continue;
+                if (!map.IsRiver[sx, sy] || seen[sx, sy]) continue;
 
-                // Every river cell either drains into water or into another river cell that
-                // ultimately reaches water; verify the immediate receiver here and the full
-                // path property via the river mouths below. Lakes are termini, so a river
-                // cell draining into a lake cell is also valid.
-                var receiver = routing.Receiver[x, y];
-                Assert.True(receiver >= 0, $"River cell ({x},{y}) has no receiver.");
-                var rx = receiver % profile.Width;
-                var ry = receiver / profile.Width;
-                Assert.True(map.IsOcean[rx, ry] || map.IsLake[rx, ry] || map.IsRiver[rx, ry],
-                    $"River cell ({x},{y}) drains into a non-river land cell.");
+                var reachesWater = false;
+                seen[sx, sy] = true;
+                stack.Push((sx, sy));
+                while (stack.Count > 0)
+                {
+                    var (x, y) = stack.Pop();
+                    var receiver = routing.Receiver[x, y];
+                    if (receiver >= 0)
+                    {
+                        var rx = receiver % profile.Width;
+                        var ry = receiver / profile.Width;
+                        if (map.IsOcean[rx, ry] || map.IsLake[rx, ry]) reachesWater = true;
+                    }
+
+                    for (var d = 0; d < 4; ++d)
+                    {
+                        var nx = x + FlowRouter.DirectionDx[d];
+                        var ny = y + FlowRouter.DirectionDy[d];
+                        if (nx < 0 || nx >= profile.Width || ny < 0 || ny >= profile.Height) continue;
+                        if (!map.IsRiver[nx, ny] || seen[nx, ny]) continue;
+                        seen[nx, ny] = true;
+                        stack.Push((nx, ny));
+                    }
+                }
+
+                Assert.True(reachesWater,
+                    $"River component containing ({sx},{sy}) does not drain into the ocean or a lake.");
             }
         }
+    }
+
+    [Fact]
+    public void Extract_RiverMask_IsCardinallyConnected()
+    {
+        // A diagonal step stamps its corner, so no two river cells touch only at a corner:
+        // every diagonal river adjacency has a shared cardinal neighbour that is water.
+        var (map, _, routing, profile) = BuildSurface(TestProfiles.CreateSmall128());
+
+        new RiverExtractor(SeedDerivation.DeriveSubSeed(Seed, "RiverExtraction"))
+            .Extract(map, FillSurface(map), SillSurface(map), routing, profile);
+
+        var joins = 0;
+        for (var y = 0; y < profile.Height - 1; ++y)
+        {
+            for (var x = 0; x < profile.Width - 1; ++x)
+            {
+                if (map.IsRiver[x, y] && map.IsRiver[x + 1, y + 1]
+                    && !IsWater(map, x + 1, y) && !IsWater(map, x, y + 1))
+                {
+                    ++joins;
+                }
+
+                if (map.IsRiver[x + 1, y] && map.IsRiver[x, y + 1]
+                    && !IsWater(map, x, y) && !IsWater(map, x + 1, y + 1))
+                {
+                    ++joins;
+                }
+            }
+        }
+
+        Assert.Equal(0, joins);
+    }
+
+    private static bool IsWater(TerrainMap map, int x, int y)
+    {
+        return map.IsRiver[x, y] || map.IsLake[x, y] || map.IsOcean[x, y];
     }
 
     [Fact]
@@ -172,7 +232,8 @@ public class TestRiverExtractor
             Assert.True(map.IsRiver[x, y], $"Winding cell ({x},{y}) should remain river.");
         }
 
-        // The retained path holds exactly the expected cells.
+        // 22 retained centreline cells plus the 21 distinct diagonal step corners stamped by
+        // the widening pass (20 diagonal steps, one shared corner cell).
         var riverCells = 0;
         for (var y = 0; y < profile.Height; ++y)
         {
@@ -182,7 +243,7 @@ public class TestRiverExtractor
             }
         }
 
-        Assert.Equal(22, riverCells);
+        Assert.Equal(43, riverCells);
     }
 
     [Fact]
@@ -487,7 +548,8 @@ public class TestRiverExtractor
     /// <returns>The map and extraction result.</returns>
     private static (TerrainMap Map, RiverExtractionResult Result) BuildSyntheticMulti(
         IReadOnlyList<IReadOnlyList<(int X, int Y)>> paths, (int X, int Y) mouth,
-        int maxCount = 8, int minLength = 16, (int X, int Y)? joinTarget = null)
+        int maxCount = 8, int minLength = 16, (int X, int Y)? joinTarget = null,
+        bool drainSides = false, int pathAccumulation = 4096)
     {
         const int width = 384;
         const int height = 80;
@@ -540,13 +602,35 @@ public class TestRiverExtractor
             foreach (var (x, y) in path)
             {
                 receiver[x, y] = mouth.Y * width + mouth.X;
-                accumulation[x, y] = 4096;
+                accumulation[x, y] = pathAccumulation;
             }
 
             for (var i = 0; i < path.Count - 1; ++i)
             {
                 var next = path[i + 1];
                 receiver[path[i].X, path[i].Y] = next.Y * width + next.X;
+            }
+        }
+
+        if (drainSides)
+        {
+            // Side cells adjacent to the channel drain into it, so the widening pass may
+            // stamp them; cells that do not drain into river/water stay land.
+            int[] ddx = { 1, -1, 0, 0 };
+            int[] ddy = { 0, 0, 1, -1 };
+            foreach (var path in paths)
+            {
+                foreach (var (x, y) in path)
+                {
+                    for (var d = 0; d < 4; ++d)
+                    {
+                        var nx = x + ddx[d];
+                        var ny = y + ddy[d];
+                        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                        if (receiver[nx, ny] != -1) continue; // path cell or already wired
+                        receiver[nx, ny] = y * width + x;
+                    }
+                }
             }
         }
 
@@ -667,5 +751,139 @@ public class TestRiverExtractor
 
         Assert.True(loneIsRiver,
             "The only river in its tile was dropped although a tile slot was open.");
+    }
+
+    [Fact]
+    public void Extract_GradedWidth_WidensChannelToGradedWidth()
+    {
+        // A straight east channel at accumulation 4096 grades to width 3. Both side cells
+        // drain into the channel, so both are stamped and carved to the channel floor.
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 60; ++x) path.Add((x, 40));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40), drainSides: true);
+
+        Assert.Equal(1, result.RiverCount);
+        foreach (var (x, _) in path)
+        {
+            Assert.True(map.IsRiver[x, 41], $"South side of ({x},40) not widened.");
+            Assert.True(map.IsRiver[x, 39], $"North side of ({x},40) not widened.");
+            Assert.Equal(3, map.RiverWidth[x, 41]);
+            Assert.Equal(3, map.RiverWidth[x, 39]);
+            Assert.Equal(map.Heights[x, 40], map.Heights[x, 41]);
+            Assert.Equal(map.Heights[x, 40], map.Heights[x, 39]);
+        }
+
+        // No widening beyond the graded width: the next ring stays land.
+        Assert.False(map.IsRiver[40, 42]);
+        Assert.False(map.IsRiver[40, 38]);
+    }
+
+    [Fact]
+    public void Extract_WidthTwo_StampsOneSide()
+    {
+        // Accumulation 1024 grades to width 2: one extra cell, never both sides.
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 60; ++x) path.Add((x, 40));
+
+        var (map, _) = BuildSyntheticMulti(new[] { path }, (380, 40),
+            drainSides: true, pathAccumulation: 1024);
+
+        foreach (var (x, _) in path)
+        {
+            Assert.Equal(2, map.RiverWidth[x, 40]);
+            var widened = map.IsRiver[x, 39] || map.IsRiver[x, 41];
+            Assert.True(widened, $"No widened cell next to ({x},40).");
+            Assert.False(map.IsRiver[x, 39] && map.IsRiver[x, 41],
+                $"Both sides widened at width 2 near ({x},40).");
+        }
+    }
+
+    [Fact]
+    public void Extract_GradedWidth_DiagonalStepsWidenAtTheirCorners()
+    {
+        // A diagonal channel steps (x,y) -> (x+1,y+1): the cells beside the channel
+        // are the two corner cells of each step. Both drain into the channel, so at
+        // width 3 both corners are stamped and carved to the channel floor.
+        var path = new List<(int X, int Y)>();
+        for (var i = 0; i < 40; ++i) path.Add((20 + i, 20 + i));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40), drainSides: true);
+
+        Assert.Equal(1, result.RiverCount);
+        for (var i = 0; i < path.Count - 1; ++i)
+        {
+            var (x, y) = path[i];
+            Assert.Equal(3, map.RiverWidth[x, y]);
+            Assert.True(map.IsRiver[x + 1, y], $"Corner ({x + 1},{y}) of diagonal step not widened.");
+            Assert.True(map.IsRiver[x, y + 1], $"Corner ({x},{y + 1}) of diagonal step not widened.");
+            Assert.Equal(3, map.RiverWidth[x + 1, y]);
+            Assert.Equal(3, map.RiverWidth[x, y + 1]);
+            Assert.Equal(map.Heights[x, y], map.Heights[x + 1, y]);
+            Assert.Equal(map.Heights[x, y], map.Heights[x, y + 1]);
+        }
+    }
+
+    [Fact]
+    public void Extract_DiagonalWidthOne_StampsTheBridgeCorner()
+    {
+        // Accumulation 64 grades to width 1. A diagonal step still stamps one corner: the
+        // corner is the cardinal bridge that keeps the channel connected (a diagonal step
+        // is widened one cell wider than an axial one).
+        var path = new List<(int X, int Y)>();
+        for (var i = 0; i < 40; ++i) path.Add((20 + i, 20 + i));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40),
+            pathAccumulation: 64);
+
+        Assert.Equal(1, result.RiverCount);
+        for (var i = 0; i < path.Count - 1; ++i)
+        {
+            var (x, y) = path[i];
+            Assert.Equal(1, map.RiverWidth[x, y]);
+            var corners = (map.IsRiver[x + 1, y] ? 1 : 0) + (map.IsRiver[x, y + 1] ? 1 : 0);
+            Assert.Equal(1, corners);
+        }
+    }
+
+    [Fact]
+    public void Extract_DiagonalWidthTwo_StampsBothCorners()
+    {
+        // Accumulation 1024 grades to width 2: a diagonal step is widened one cell wider
+        // than an axial one (min(w, 2) corners), so both step corners are stamped.
+        var path = new List<(int X, int Y)>();
+        for (var i = 0; i < 40; ++i) path.Add((20 + i, 20 + i));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40),
+            pathAccumulation: 1024);
+
+        Assert.Equal(1, result.RiverCount);
+        for (var i = 0; i < path.Count - 1; ++i)
+        {
+            var (x, y) = path[i];
+            Assert.Equal(2, map.RiverWidth[x, y]);
+            Assert.True(map.IsRiver[x + 1, y], $"Corner ({x + 1},{y}) of diagonal step not widened.");
+            Assert.True(map.IsRiver[x, y + 1], $"Corner ({x},{y + 1}) of diagonal step not widened.");
+            Assert.Equal(2, map.RiverWidth[x + 1, y]);
+            Assert.Equal(2, map.RiverWidth[x, y + 1]);
+        }
+    }
+
+    [Fact]
+    public void Extract_Widening_SkipsCellsThatDoNotDrainIntoTheChannel()
+    {
+        // Without side drainage the wide channel must stay one cell wide.
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 60; ++x) path.Add((x, 40));
+
+        var (map, result) = BuildSyntheticMulti(new[] { path }, (380, 40));
+
+        Assert.Equal(1, result.RiverCount);
+        for (var x = 20; x < 60; ++x)
+        {
+            Assert.True(map.IsRiver[x, 40]);
+            Assert.False(map.IsRiver[x, 39]);
+            Assert.False(map.IsRiver[x, 41]);
+        }
     }
 }
