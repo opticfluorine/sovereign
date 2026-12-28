@@ -48,7 +48,8 @@ public class TestRiverExtractor
         // Widened cells and diagonal step corners are stamped without a drainage check, so
         // the reach-water property is a property of the river's 4-connected component: every
         // river cell is cardinally connected (through river cells) to a cell whose receiver
-        // is ocean or lake. (Lakes are termini, so draining into a lake is valid.)
+        // is wet water. (Lakes are termini, so draining into a lake is valid; an ocean-class
+        // cell at or above sea level is dry shelf with no water in it and is not a sink.)
         var seen = new bool[profile.Width, profile.Height];
         var stack = new Stack<(int X, int Y)>();
         for (var sy = 0; sy < profile.Height; ++sy)
@@ -68,7 +69,11 @@ public class TestRiverExtractor
                     {
                         var rx = receiver % profile.Width;
                         var ry = receiver / profile.Width;
-                        if (map.IsOcean[rx, ry] || map.IsLake[rx, ry]) reachesWater = true;
+                        if (map.IsLake[rx, ry]
+                            || (map.IsOcean[rx, ry] && map.Heights[rx, ry] < profile.SeaLevelZ))
+                        {
+                            reachesWater = true;
+                        }
                     }
 
                     for (var d = 0; d < 4; ++d)
@@ -86,6 +91,132 @@ public class TestRiverExtractor
                     $"River component containing ({sx},{sy}) does not drain into the ocean or a lake.");
             }
         }
+    }
+
+    [Fact]
+    public void Extract_RiverComponents_TouchWetSinkCardinally()
+    {
+        // Every river component must end cardinally adjacent to a wet sink cell: a lake, or
+        // an ocean cell whose floor lies below sea level. An ocean-class cell at or above
+        // sea level is dry shelf — no water is placed in it — so a component that ends
+        // against one has not reached the sea, and a corner-only contact is not a
+        // connection. Measured on the 128 baseline before this rule: 1 of 5 components
+        // ended against dry shelf only.
+        var (map, _, routing, profile) = BuildSurface(TestProfiles.CreateSmall128());
+
+        new RiverExtractor(SeedDerivation.DeriveSubSeed(Seed, "RiverExtraction"))
+            .Extract(map, FillSurface(map), SillSurface(map), routing, profile);
+
+        var width = profile.Width;
+        var height = profile.Height;
+        var seaLevel = profile.SeaLevelZ;
+        bool IsWetSink(int x, int y) => !map.IsRiver[x, y]
+            && (map.IsLake[x, y] || (map.IsOcean[x, y] && map.Heights[x, y] < seaLevel));
+
+        var seen = new bool[width, height];
+        var stack = new Stack<(int X, int Y)>();
+        var components = 0;
+        var disconnected = 0;
+        var firstOffenders = new List<string>();
+        for (var sy = 0; sy < height; ++sy)
+        {
+            for (var sx = 0; sx < width; ++sx)
+            {
+                if (!map.IsRiver[sx, sy] || seen[sx, sy]) continue;
+
+                ++components;
+                var touches = false;
+                seen[sx, sy] = true;
+                stack.Push((sx, sy));
+                while (stack.Count > 0)
+                {
+                    var (x, y) = stack.Pop();
+                    for (var d = 0; d < 4; ++d)
+                    {
+                        var nx = x + FlowRouter.DirectionDx[d];
+                        var ny = y + FlowRouter.DirectionDy[d];
+                        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                        if (!map.IsRiver[nx, ny])
+                        {
+                            if (IsWetSink(nx, ny)) touches = true;
+                            continue;
+                        }
+
+                        if (seen[nx, ny]) continue;
+                        seen[nx, ny] = true;
+                        stack.Push((nx, ny));
+                    }
+                }
+
+                if (!touches)
+                {
+                    ++disconnected;
+                    if (firstOffenders.Count < 5) firstOffenders.Add($"({sx},{sy})");
+                }
+            }
+        }
+
+        Assert.True(components > 0, "The reference seed should produce rivers.");
+        Assert.True(disconnected == 0,
+            $"{disconnected} of {components} river components do not touch a wet sink " +
+            $"cardinally; first offenders: {string.Join(", ", firstOffenders)}");
+    }
+
+    [Fact]
+    public void Extract_RiverCrossesDryShelf_ToReachWetWater()
+    {
+        // Ocean class includes shelf cells at or above sea level, where no water is placed.
+        // A river whose receiver chain crosses such shelf must keep going: the dry shelf is
+        // not a sink, so only the wet ocean beyond it terminates the channel. Before the
+        // fix the tracer stopped at the first ocean-class cell and the channel ended
+        // against a dry sand block at sea level.
+        const int width = 384;
+        const int height = 80;
+        var path = new List<(int X, int Y)>();
+        for (var x = 20; x < 379; ++x)
+        {
+            path.Add((x, 40 + (x % 2 == 0 ? 0 : 1)));
+        }
+
+        var (map, filled, sills, routing, profile, _) = BuildSynthetic(path, (380, 40));
+
+        // The ocean band starts at x = 380. Make x = 380..381 dry shelf at sea level, leave
+        // x >= 382 wet, and wire the shelf receivers so the flow continues east.
+        var seaLevel = profile.SeaLevelZ;
+        for (var y = 0; y < height; ++y)
+        {
+            map.Heights[380, y] = seaLevel;
+            map.Heights[381, y] = seaLevel;
+        }
+
+        routing.Receiver[380, 40] = 40 * width + 381;
+        routing.Receiver[381, 40] = 40 * width + 382;
+        routing.Accumulation[380, 40] = 4096;
+        routing.Accumulation[381, 40] = 4096;
+
+        // Start the second extraction clean: the helper ran one extraction already.
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                map.IsRiver[x, y] = false;
+                map.IsBank[x, y] = false;
+                map.RiverWidth[x, y] = 0;
+            }
+        }
+
+        var result = new RiverExtractor(Seed).Extract(map, filled, sills, routing, profile);
+
+        Assert.Equal(1, result.RiverCount);
+        Assert.True(map.IsRiver[20, 40], "River missing at its source.");
+        Assert.True(map.IsRiver[380, 40], "River did not enter the dry shelf at (380,40).");
+        Assert.True(map.IsRiver[381, 40], "River did not cross the dry shelf to (381,40).");
+
+        // The channel now ends cardinally adjacent to the wet ocean cell (382,40).
+        Assert.True(map.IsOcean[382, 40] && map.Heights[382, 40] < seaLevel,
+            "(382,40) should be wet ocean.");
+        Assert.True(map.IsRiver[381, 40],
+            "(381,40) should be a river cell cardinally adjacent to the wet ocean.");
     }
 
     [Fact]

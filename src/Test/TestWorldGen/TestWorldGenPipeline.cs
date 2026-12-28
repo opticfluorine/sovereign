@@ -100,9 +100,13 @@ public class TestWorldGenPipeline
     ///     ocean cells and a component that touches the ocean is dropped, so the shallow
     ///     fringe basins around a sea are land again and rivers that terminated in them
     ///     run on to the sea. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the wet-sink river outlet rule: a river terminates only at water
+    ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
+    ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
+    ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "91DB830030104B70D2306B2ACA29690FCC1F6F72E32719DEA78CF081E4A999CF";
+        "1CA355DF06A0304FF03AB864CD87126CBED049A2EE06FB40696EB915D0E7711D";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -137,9 +141,13 @@ public class TestWorldGenPipeline
     ///     ocean cells and a component that touches the ocean is dropped, so the shallow
     ///     fringe basins around a sea are land again and rivers that terminated in them
     ///     run on to the sea. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the wet-sink river outlet rule: a river terminates only at water
+    ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
+    ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
+    ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "10F14D451127E9DF44AB3E6AD52E91DFF4272B6A046A1A19EE6E947CDEB203DD";
+        "815E236BABBE668E47D38C74B0BCEFE4BB2C200BA53062F9DF6D353DD5B59054";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -174,9 +182,13 @@ public class TestWorldGenPipeline
     ///     ocean cells and a component that touches the ocean is dropped, so the shallow
     ///     fringe basins around a sea are land again and rivers that terminated in them
     ///     run on to the sea. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the wet-sink river outlet rule: a river terminates only at water
+    ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
+    ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
+    ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "5D880F6B1377D003F7FDEADF17267C1E54307DF65172B47231FFDB9A640C253F";
+        "B50D6E356EE0556EE35FB8A1E52E72B225619D14312EBA0FC89DFD4ED5FCE8D0";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -936,9 +948,13 @@ public class TestWorldGenPipeline
     ///     ocean cells and a component that touches the ocean is dropped, so the shallow
     ///     fringe basins around a sea are land again and rivers that terminated in them
     ///     run on to the sea. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the wet-sink river outlet rule: a river terminates only at water
+    ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
+    ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
+    ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "FF77B30FAFF19B7C26BF6702E018FB2CA99D1348CF0DA5B286030BCADB3C2653";
+        "668551023FB47949DD7E3623E6D85B2558E80EA8D614012D4AAC3F656A23EFDA";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -972,9 +988,13 @@ public class TestWorldGenPipeline
     ///     ocean cells and a component that touches the ocean is dropped, so the shallow
     ///     fringe basins around a sea are land again and rivers that terminated in them
     ///     run on to the sea. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the wet-sink river outlet rule: a river terminates only at water
+    ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
+    ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
+    ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "D0C8C489D79F6543B94A8C86A32FF570A592B6D161F8ED9C8117F13514F97198";
+        "20BAF1452DD704A1C7800D6F253C996671C5485C0B1B8BFA729C35323564AB51";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()

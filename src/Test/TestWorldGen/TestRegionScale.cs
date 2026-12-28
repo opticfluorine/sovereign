@@ -20,6 +20,7 @@ using System.IO;
 using System.Linq;
 using Sovereign.WorldGen;
 using Sovereign.WorldGen.Biomes;
+using Sovereign.WorldGen.Hydrology;
 using Sovereign.WorldGen.Layout;
 using Xunit;
 
@@ -154,13 +155,18 @@ public class TestRegionScale
     }
 
     /// <summary>
-    ///     Every extracted river drains: each 4-connected river component touches a lake
-    ///     or ocean cell. A river that ends inland is a dead end a player would notice.
+    ///     Every extracted river drains cardinally into wet water: each 4-connected river
+    ///     component has a cell 4-adjacent to a non-river wet sink cell (a lake, or an
+    ///     ocean cell whose floor lies below sea level). An ocean-class cell at or above
+    ///     sea level is dry shelf — no water is placed in it — and a corner-only contact
+    ///     with water is not a connection. A river that ends inland or against dry shelf is
+    ///     an outlet a player would see blocked by a sand block.
     /// </summary>
     [Fact]
     public void Rivers_EveryRiverComponentDrainsToWater()
     {
         var map = Plan.Plan.Terrain;
+        var seaLevel = Plan.Plan.Profile.SeaLevelZ;
         var (width, height) = (map.Width, map.Height);
         var seen = new bool[width, height];
         var deadEnds = new List<string>();
@@ -185,24 +191,26 @@ public class TestRegionScale
                     // Never stop the traversal early: a component that touches water
                     // must still be fully consumed, or its unvisited cells will later
                     // seed spurious "dead-end" components.
-                    for (var dy = -1; dy <= 1; ++dy)
+                    for (var d = 0; d < 4; ++d)
                     {
-                        for (var dx = -1; dx <= 1; ++dx)
+                        var nx = x + FlowRouter.DirectionDx[d];
+                        var ny = y + FlowRouter.DirectionDy[d];
+                        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                        if (!map.IsRiver[nx, ny])
                         {
-                            var nx = x + dx;
-                            var ny = y + dy;
-                            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                            if (map.IsOcean[nx, ny] || map.IsLake[nx, ny])
+                            if (map.IsLake[nx, ny]
+                                || (map.IsOcean[nx, ny] && map.Heights[nx, ny] < seaLevel))
                             {
                                 touchesWater = true;
-                                continue;
                             }
 
-                            if (map.IsRiver[nx, ny] && !seen[nx, ny])
-                            {
-                                seen[nx, ny] = true;
-                                queue.Enqueue((nx, ny));
-                            }
+                            continue;
+                        }
+
+                        if (!seen[nx, ny])
+                        {
+                            seen[nx, ny] = true;
+                            queue.Enqueue((nx, ny));
                         }
                     }
                 }
@@ -216,7 +224,8 @@ public class TestRegionScale
 
         Assert.True(components > 0, "No rivers extracted.");
         Assert.True(deadEnds.Count == 0,
-            $"{deadEnds.Count} of {components} river components never reach water: {string.Join("; ", deadEnds.Take(5))}");
+            $"{deadEnds.Count} of {components} river components never reach wet water " +
+            $"cardinally: {string.Join("; ", deadEnds.Take(5))}");
     }
 
     /// <summary>
