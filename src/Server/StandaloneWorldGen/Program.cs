@@ -75,7 +75,8 @@ public static class Program
                                          [--section XZ|YZ --at OFFSET] [--per-row N]
               StandaloneWorldGen view    --staging DIR --center X,Y
                                          [--z MIN,MAX] [--scale PX] [--time US]
-                                         [--client-data DIR] [--seed-sql PATH] [--out FILE]
+                                         [--flip-y] [--client-data DIR] [--seed-sql PATH]
+                                         [--out FILE]
 
             plan     runs the full pipeline and writes segments/, preview PNGs, and
                      plan.json to --out (created; must not already exist).
@@ -92,6 +93,10 @@ public static class Program
                      depth order, and translucent water over the bed beneath it.
                      --scale is output pixels per block (default 32, the game's tile
                      size); --time is the animation time in microseconds (default 0).
+                     --flip-y mirrors the window in Y before rendering, giving the
+                     image the top-down preview's orientation (top edge = low Y) with
+                     the faces still drawn upright; the default is the client's own
+                     fixed projection (+Y / north up-screen).
                      Client sprites load from --client-data (default: the repo's
                      src/Client/SovereignClient/Data); block template tile IDs come
                      from the server's seed migration (default: the repo's
@@ -282,7 +287,8 @@ public static class Program
         var templates = BlockTemplateTable.LoadFromSeedSql(seedSql);
         var sprites = ClientSpriteCatalog.Load(clientData);
         var renderer = new InGameViewRenderer(sprites, templates, names, scale, time);
-        var view = renderer.Render(staging, centerX, centerY, minZ, maxZ);
+        var flipY = options.ContainsKey("flip-y");
+        var view = renderer.Render(staging, centerX, centerY, minZ, maxZ, flipY);
 
         var path = options.TryGetValue("out", out var outArg)
             ? Path.GetFullPath(outArg)
@@ -291,7 +297,8 @@ public static class Program
         Console.WriteLine(
             $"view: {path} ({view.Width}x{view.Height}, {scale} px/block, " +
             $"Z {minZ}..{maxZ}, {sprites.TileSpriteCount} tile sprites, " +
-            $"{templates.Count} block templates; lighting omitted)");
+            $"{templates.Count} block templates; lighting omitted" +
+            $"{(flipY ? "; Y mirrored (preview orientation)" : "")})");
         return 0;
     }
 

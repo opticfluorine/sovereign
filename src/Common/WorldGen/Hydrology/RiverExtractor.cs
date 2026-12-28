@@ -271,6 +271,7 @@ public sealed class RiverExtractor
     {
         var width = profile.Width;
         var height = profile.Height;
+        var seaLevel = profile.SeaLevelZ;
         var paths = new List<List<(int X, int Y)>>();
 
         for (var y = 0; y < height; ++y)
@@ -279,9 +280,9 @@ public sealed class RiverExtractor
             {
                 if (map.IsOcean[x, y] || map.IsLake[x, y]) continue;
                 if (routing.Accumulation[x, y] < RiverThreshold) continue;
-                if (HasUpstreamRiver(map, routing, x, y, width, height)) continue;
+                if (HasUpstreamRiver(map, routing, x, y, width, height, seaLevel)) continue;
 
-                var path = TracePath(map, routing, x, y, width);
+                var path = TracePath(map, routing, x, y, width, seaLevel);
                 if (path is null) continue;
                 if (path.Count < rivers.MinLength) continue;
 
@@ -345,18 +346,19 @@ public sealed class RiverExtractor
         var width = profile.Width;
         var height = profile.Height;
         var minFloor = profile.RockFloorZ + 8;
+        var seaLevel = profile.SeaLevelZ;
 
         bool Stamp(int wx, int wy, int floorHeight, int riverWidth, bool requireDrain = true)
         {
             if (wx < 0 || wy < 0 || wx >= width || wy >= height) return false;
             if (map.IsRiver[wx, wy]) return true;
-            if (map.IsOcean[wx, wy] || map.IsLake[wx, wy]) return false;
+            if (IsWetSink(map, wx, wy, seaLevel)) return false;
             if (requireDrain)
             {
                 var recv = routing.Receiver[wx, wy];
                 if (recv < 0) return false;
                 var frx = recv % width; var fry = recv / width;
-                if (!(map.IsRiver[frx, fry] || map.IsOcean[frx, fry] || map.IsLake[frx, fry])) return false;
+                if (!(map.IsRiver[frx, fry] || IsWetSink(map, frx, fry, seaLevel))) return false;
                 if (map.IsRiver[frx, fry] && map.RiverWidth[frx, fry] < riverWidth) return false;
             }
             map.IsRiver[wx, wy] = true;
@@ -655,7 +657,7 @@ public sealed class RiverExtractor
     /// <param name="height">Footprint height.</param>
     /// <returns>true if the cell has an upstream river cell, false otherwise.</returns>
     private static bool HasUpstreamRiver(TerrainMap map, FlowRouting routing,
-        int x, int y, int width, int height)
+        int x, int y, int width, int height, int seaLevel)
     {
         for (var direction = 0; direction < 8; ++direction)
         {
@@ -666,7 +668,7 @@ public sealed class RiverExtractor
             var receiver = routing.Receiver[nx, ny];
             if (receiver < 0) continue;
             if (receiver == y * width + x && routing.Accumulation[nx, ny] >= RiverThreshold
-                && !map.IsOcean[nx, ny])
+                && !IsWetOcean(map, nx, ny, seaLevel))
             {
                 return true;
             }
@@ -676,18 +678,50 @@ public sealed class RiverExtractor
     }
 
     /// <summary>
-    ///     Traces the downstream river path from a source cell until the flow reaches water
-    ///     (ocean or lake) or leaves the footprint. Lakes are termini: a river that drains
-    ///     into a lake must not continue through it and out the far side.
+    ///     Determines whether a cell is ocean that actually holds water: an ocean-class cell
+    ///     whose floor lies below sea level. An ocean-class cell at or above sea level is dry
+    ///     shelf — no water is placed in it — so a river crosses it like land.
+    /// </summary>
+    /// <param name="map">Terrain map to inspect.</param>
+    /// <param name="x">Cell X coordinate.</param>
+    /// <param name="y">Cell Y coordinate.</param>
+    /// <param name="seaLevel">Sea level Z.</param>
+    /// <returns>true if the cell is a wet ocean cell, false otherwise.</returns>
+    private static bool IsWetOcean(TerrainMap map, int x, int y, int seaLevel)
+    {
+        return map.IsOcean[x, y] && map.Heights[x, y] < seaLevel;
+    }
+
+    /// <summary>
+    ///     Determines whether a cell holds sink water: a lake, or a wet ocean cell. Dry
+    ///     ocean-class shelf is not a sink: only water terminates a river.
+    /// </summary>
+    /// <param name="map">Terrain map to inspect.</param>
+    /// <param name="x">Cell X coordinate.</param>
+    /// <param name="y">Cell Y coordinate.</param>
+    /// <param name="seaLevel">Sea level Z.</param>
+    /// <returns>true if the cell holds sink water, false otherwise.</returns>
+    private static bool IsWetSink(TerrainMap map, int x, int y, int seaLevel)
+    {
+        return map.IsLake[x, y] || IsWetOcean(map, x, y, seaLevel);
+    }
+
+    /// <summary>
+    ///     Traces the downstream river path from a source cell until the flow reaches wet
+    ///     water (a lake, or an ocean cell whose floor lies below sea level) or leaves the
+    ///     footprint. Dry ocean-class shelf is crossed like land: only water terminates a
+    ///     river. Lakes are termini: a river that drains into a lake must not continue
+    ///     through it and out the far side.
     /// </summary>
     /// <param name="map">Terrain map.</param>
     /// <param name="routing">Flow routing.</param>
     /// <param name="x">Source X coordinate.</param>
     /// <param name="y">Source Y coordinate.</param>
     /// <param name="width">Footprint width.</param>
+    /// <param name="seaLevel">Sea level Z.</param>
     /// <returns>The traced path, or null if the path leaves the footprint without reaching water.</returns>
     private static List<(int X, int Y)>? TracePath(TerrainMap map, FlowRouting routing,
-        int x, int y, int width)
+        int x, int y, int width, int seaLevel)
     {
         var path = new List<(int X, int Y)> { (x, y) };
         var cx = x;
@@ -699,7 +733,7 @@ public sealed class RiverExtractor
 
             var rx = receiver % width;
             var ry = receiver / width;
-            if (map.IsOcean[rx, ry] || map.IsLake[rx, ry]) return path;
+            if (IsWetSink(map, rx, ry, seaLevel)) return path;
 
             if (routing.Accumulation[rx, ry] < RiverThreshold) return null;
 
