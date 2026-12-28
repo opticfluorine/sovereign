@@ -81,9 +81,13 @@ public class TestWorldGenPipeline
     ///     MinLength retuned to 8 for the 128 footprint). x64 Debian, .NET 10.0.116.
     ///     Regenerated again for the tie-fair routing change on the scaled surface
     ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the mountain peaks change: per-octave noise rotation (removes the
+    ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
+    ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
+    ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "67809DDE0CD8871FE7629DEF8A76A671F2776651C97274F7914DD256702E2642";
+        "10CE4681DF563F0EF88B9ED8637563C4D49B4491E6AB3916AD3EA4797D09A104";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -99,9 +103,13 @@ public class TestWorldGenPipeline
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     ///     Regenerated again for the tie-fair routing change on the scaled surface
     ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the mountain peaks change: per-octave noise rotation (removes the
+    ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
+    ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
+    ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "51D03C9CAD66A985C2F7D9938998037B1DA15910EA154F00BF2AF430B2E32039";
+        "EEF109AA65BE6CB56948901C2B6836EC2694E6754D36E29DB772CFC64B7DEA22";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -117,9 +125,13 @@ public class TestWorldGenPipeline
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     ///     Regenerated again for the tie-fair routing change on the scaled surface
     ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the mountain peaks change: per-octave noise rotation (removes the
+    ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
+    ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
+    ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "EE93E209CFE2ACA15CAA730B2B4C4C63095ABA8BAC30FE82D038B4675FBF7A0A";
+        "5C4148D2D3ACDD8FCBEE488F634EF20529819F2D6749DA2D294EE300BCB5CB0F";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -679,7 +691,7 @@ public class TestWorldGenPipeline
             Strength = 0.05f,
             Anchors = new List<LayoutAnchor>
             {
-                new() { X = 0.1f, Y = 0.1f, Radius = 0.1f, Weight = 1f, Jitter = 0.1f }
+                new() { X = 0.1f, Y = 0.9f, Radius = 0.1f, Weight = 1f, Jitter = 0.1f }
             }
         };
         var path = TempPreviewPath("layoutwarn");
@@ -860,9 +872,13 @@ public class TestWorldGenPipeline
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     ///     Regenerated again for the tie-fair routing change on the scaled surface
     ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the mountain peaks change: per-octave noise rotation (removes the
+    ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
+    ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
+    ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "29B2C8C4966C6AF905EC8259036563CEBF432A4D88DCDF063051F57416EE3721";
+        "3AE3729A387B93867F9D636AFA36C1B0A6A6A1A1A84DB2213E82A610611724CD";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -877,9 +893,13 @@ public class TestWorldGenPipeline
     ///     MinLength retuned to 8). x64 Debian, .NET 10.0.116.
     ///     Regenerated again for the tie-fair routing change on the scaled surface
     ///     (equal-drop ties resolved weight-blind). x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the mountain peaks change: per-octave noise rotation (removes the
+    ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
+    ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
+    ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "99E1D5C869C540C1EE96DB82CDAADEC5F3F8128C187779CC69A751BFACA49A2D";
+        "FCB4F4D94EA7D232573F0C6FFB26BB53979012BCA6EB2F6DB584C6426AEFFD5A";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
@@ -1067,9 +1087,13 @@ public class TestWorldGenPipeline
     ///     Regenerated when the cave water exclusion began seeding from ocean cells:
     ///     the only cells that changed lie within the bank radius of ocean, and no
     ///     open cell pierces a seafloor any more. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the mountain peaks change: per-octave noise rotation (removes the
+    ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
+    ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
+    ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "FEBC7A8F04AEB80AB2B395817E3EBFCF96E2BAB8BBB4F39184E6551C4339684F";
+        "20B527F567D1546C6E49E380DA8B4C9B1578D3209E5D617B6C51B4C7D5AC6022";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()

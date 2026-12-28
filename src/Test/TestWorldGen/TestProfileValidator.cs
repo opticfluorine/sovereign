@@ -457,7 +457,7 @@ public class TestProfileValidator
     public void Validate_SurfaceFarAboveSea_IsWarning()
     {
         var profile = TestProfiles.CreateValid();
-        profile.SurfaceMaxZ = profile.SeaLevelZ + 25;
+        profile.SurfaceMaxZ = profile.SeaLevelZ + 33;
 
         var issues = validator.Validate(profile);
 

@@ -36,7 +36,7 @@ internal static class TestProfiles
             Width = 2048,
             Height = 2048,
             SeaLevelZ = 12,
-            SurfaceMaxZ = 28,
+            SurfaceMaxZ = 44,
             RockFloorZ = -63,
             BedrockZ = -64,
             BedrockTemplate = "Bedrock",
@@ -75,7 +75,7 @@ internal static class TestProfiles
             Width = 128,
             Height = 128,
             SeaLevelZ = 12,
-            SurfaceMaxZ = 28,
+            SurfaceMaxZ = 44,
             RockFloorZ = -63,
             BedrockZ = -64,
             BedrockTemplate = "Bedrock",
@@ -122,8 +122,8 @@ internal static class TestProfiles
         var profile = CreateSmall128();
         profile.Biomes = new BiomeOptions
         {
-            SnowcapZ = 26,
-            AlpineZ = 23,
+            SnowcapZ = 27,
+            AlpineZ = 24,
             OceanFloorTemplate = "Gravel",
             WaterFloorTemplate = "Sand",
             Table = new BiomeTableOptions
