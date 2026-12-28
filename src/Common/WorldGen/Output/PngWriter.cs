@@ -48,32 +48,7 @@ public static class PngWriter
     /// must contain exactly width * height * 3 bytes.</param>
     public static void WritePng(Stream stream, int width, int height, ReadOnlySpan<byte> rgb)
     {
-        if (rgb.Length != width * height * 3)
-        {
-            throw new ArgumentException(
-                $"Pixel buffer must contain {width * height * 3} bytes, but has {rgb.Length}.");
-        }
-
-        stream.Write(Signature);
-        WriteChunk(stream, "IHDR", HeaderData(width, height));
-
-        using var compressed = new MemoryStream();
-        // NoCompression pins the deflate output to RFC 1951 stored blocks, which are fully
-        // specified by the format. Compressed output depends on the zlib implementation and
-        // version (match-finding strategy, block splitting), which differs across .NET builds
-        // and would break the cross-machine determinism contract tested by the golden hash.
-        using (var zlib = new ZLibStream(compressed, CompressionLevel.NoCompression, true))
-        {
-            WriteFilteredRows(zlib, width, height, rgb);
-        }
-
-        using var chunk = new MemoryStream();
-        WriteChunkHeader(chunk, "IDAT", (int)compressed.Length);
-        compressed.Position = 0;
-        compressed.CopyTo(chunk);
-        WriteChunkWithHeader(stream, chunk, "IDAT");
-
-        WriteChunk(stream, "IEND", ReadOnlySpan<byte>.Empty);
+        WritePng(stream, width, height, rgb, CompressionLevel.NoCompression);
     }
 
     /// <summary>
@@ -88,6 +63,64 @@ public static class PngWriter
     {
         using var stream = File.Create(path);
         WritePng(stream, width, height, rgb);
+    }
+
+    /// <summary>
+    ///     Writes a truecolor RGB PNG image to a stream with an explicit deflate level.
+    /// </summary>
+    /// <param name="stream">Destination stream.</param>
+    /// <param name="width">Image width in pixels.</param>
+    /// <param name="height">Image height in pixels.</param>
+    /// <param name="rgb">Pixel data as packed RGB triples in row-major order, top row first;
+    /// must contain exactly width * height * 3 bytes.</param>
+    /// <param name="compression">Deflate level. Compressed output depends on the zlib
+    ///     implementation; use <see cref="CompressionLevel.NoCompression" /> (the default
+    ///     used by the other overloads) wherever byte-for-byte reproducibility matters.</param>
+    public static void WritePng(Stream stream, int width, int height, ReadOnlySpan<byte> rgb,
+        CompressionLevel compression)
+    {
+        if (rgb.Length != width * height * 3)
+        {
+            throw new ArgumentException(
+                $"Pixel buffer must contain {width * height * 3} bytes, but has {rgb.Length}.");
+        }
+
+        stream.Write(Signature);
+        WriteChunk(stream, "IHDR", HeaderData(width, height));
+
+        using var compressed = new MemoryStream();
+        // NoCompression pins the deflate output to RFC 1951 stored blocks, which are fully
+        // specified by the format. Compressed output depends on the zlib implementation and
+        // version (match-finding strategy, block splitting), which differs across .NET builds
+        // and would break the cross-machine determinism contract tested by the golden hash.
+        using (var zlib = new ZLibStream(compressed, compression, true))
+        {
+            WriteFilteredRows(zlib, width, height, rgb);
+        }
+
+        using var chunk = new MemoryStream();
+        WriteChunkHeader(chunk, "IDAT", (int)compressed.Length);
+        compressed.Position = 0;
+        compressed.CopyTo(chunk);
+        WriteChunkWithHeader(stream, chunk, "IDAT");
+
+        WriteChunk(stream, "IEND", ReadOnlySpan<byte>.Empty);
+    }
+
+    /// <summary>
+    ///     Writes a truecolor RGB PNG image to a file with an explicit deflate level.
+    /// </summary>
+    /// <param name="path">Destination file path.</param>
+    /// <param name="width">Image width in pixels.</param>
+    /// <param name="height">Image height in pixels.</param>
+    /// <param name="rgb">Pixel data as packed RGB triples in row-major order, top row first;
+    /// must contain exactly width * height * 3 bytes.</param>
+    /// <param name="compression">Deflate level.</param>
+    public static void WritePng(string path, int width, int height, ReadOnlySpan<byte> rgb,
+        CompressionLevel compression)
+    {
+        using var stream = File.Create(path);
+        WritePng(stream, width, height, rgb, compression);
     }
 
     /// <summary>
