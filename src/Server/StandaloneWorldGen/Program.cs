@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using Sovereign.WorldGen;
@@ -49,6 +50,7 @@ public static class Program
             {
                 "plan" => Plan(args.Skip(1).ToArray()),
                 "inspect" => Inspect(args.Skip(1).ToArray()),
+                "view" => View(args.Skip(1).ToArray()),
                 _ => Usage()
             };
         }
@@ -71,6 +73,9 @@ public static class Program
                                          [--max-dimension PX] [--no-anchor-overlay]
               StandaloneWorldGen inspect --staging DIR --center X,Y --z MIN,MAX
                                          [--section XZ|YZ --at OFFSET] [--per-row N]
+              StandaloneWorldGen view    --staging DIR --center X,Y
+                                         [--z MIN,MAX] [--scale PX] [--time US]
+                                         [--client-data DIR] [--seed-sql PATH] [--out FILE]
 
             plan     runs the full pipeline and writes segments/, preview PNGs, and
                      plan.json to --out (created; must not already exist).
@@ -81,6 +86,16 @@ public static class Program
                      (vertical cross-sections through the center).
                      --center is the world block coordinate of the centre of the
                      inspected 3x3 segment neighbourhood.
+            view     renders the same 3x3 segment neighbourhood as the game's world
+                     renderer draws it: the fixed 3/4 projection, real block tile
+                     sprites resolved through the client's tile contexts, layer and
+                     depth order, and translucent water over the bed beneath it.
+                     --scale is output pixels per block (default 32, the game's tile
+                     size); --time is the animation time in microseconds (default 0).
+                     Client sprites load from --client-data (default: the repo's
+                     src/Client/SovereignClient/Data); block template tile IDs come
+                     from the server's seed migration (default: the repo's
+                     src/Server/Persistence/Migrations/Full/Full_sqlite.sql).
             """);
         return 2;
     }
@@ -232,6 +247,77 @@ public static class Program
 
         Legend(names);
         return 0;
+    }
+
+    // ---------------------------------------------------------------- view
+
+    /// <summary>
+    ///     Runs the view command: renders the 3x3 segment neighbourhood as the game's
+    ///     world renderer draws it, using the client's own block tile sprites.
+    /// </summary>
+    private static int View(string[] args)
+    {
+        var options = ParseOptions(args);
+        var staging = Path.GetFullPath(Required(options, "staging"));
+        var centerParts = Required(options, "center").Split(',',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (centerParts.Length != 2) throw new ArgumentException("--center takes two numbers: X,Y");
+        var centerX = int.Parse(centerParts[0]);
+        var centerY = int.Parse(centerParts[1]);
+
+        var (minZ, maxZ) = ZRange(options, staging);
+        var scale = options.TryGetValue("scale", out var scaleArg)
+            ? int.Parse(scaleArg)
+            : InGameViewRenderer.NativePixelsPerBlock;
+        var time = options.TryGetValue("time", out var timeArg) ? ulong.Parse(timeArg) : 0UL;
+        var clientData = options.TryGetValue("client-data", out var clientDataArg)
+            ? Path.GetFullPath(clientDataArg)
+            : LocateRepoPath(Path.Combine("src", "Client", "SovereignClient", "Data"), "--client-data");
+        var seedSql = options.TryGetValue("seed-sql", out var seedSqlArg)
+            ? Path.GetFullPath(seedSqlArg)
+            : LocateRepoPath(Path.Combine("src", "Server", "Persistence", "Migrations", "Full",
+                "Full_sqlite.sql"), "--seed-sql");
+
+        var names = LoadNames(staging);
+        var templates = BlockTemplateTable.LoadFromSeedSql(seedSql);
+        var sprites = ClientSpriteCatalog.Load(clientData);
+        var renderer = new InGameViewRenderer(sprites, templates, names, scale, time);
+        var view = renderer.Render(staging, centerX, centerY, minZ, maxZ);
+
+        var path = options.TryGetValue("out", out var outArg)
+            ? Path.GetFullPath(outArg)
+            : Path.Combine(staging, $"view_{centerX}_{centerY}_{minZ}_{maxZ}.png");
+        PngWriter.WritePng(path, view.Width, view.Height, view.Pixels, CompressionLevel.Optimal);
+        Console.WriteLine(
+            $"view: {path} ({view.Width}x{view.Height}, {scale} px/block, " +
+            $"Z {minZ}..{maxZ}, {sprites.TileSpriteCount} tile sprites, " +
+            $"{templates.Count} block templates; lighting omitted)");
+        return 0;
+    }
+
+    /// <summary>
+    ///     Locates a repo-relative path by searching upward from the working directory and
+    ///     from the assembly directory.
+    /// </summary>
+    /// <param name="relativePath">Path relative to the repository root.</param>
+    /// <param name="optionName">Option name to name in the error message.</param>
+    /// <returns>Absolute path.</returns>
+    private static string LocateRepoPath(string relativePath, string optionName)
+    {
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory != null)
+            {
+                var candidate = Path.Combine(directory.FullName, relativePath);
+                if (File.Exists(candidate) || Directory.Exists(candidate)) return candidate;
+                directory = directory.Parent;
+            }
+        }
+
+        throw new FileNotFoundException(
+            $"could not find {relativePath} from the working directory or its parents; " +
+            $"pass {optionName}.");
     }
 
     /// <summary>

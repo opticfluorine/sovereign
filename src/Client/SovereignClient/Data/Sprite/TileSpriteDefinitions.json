@@ -4,6 +4,41 @@
       "Id": 0,
       "TileContexts": [
         {
+          "NorthTileSpriteId": 0,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            0
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            1
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 1,
+      "TileContexts": [
+        {
           "NorthTileSpriteId": -3,
           "EastTileSpriteId": -3,
           "SouthTileSpriteId": -3,
@@ -15,9 +50,3584 @@
           "AnimatedSpriteIds": [
             0
           ],
-          "ObscuredAnimatedSpriteIds": [
-            0
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 2,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            3,
+            30,
+            32
           ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            2,
+            29,
+            30
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            14,
+            30
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            4,
+            31,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            5,
+            29,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            4,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            4,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            11,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            12,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            6,
+            30
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            14
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            13,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            16
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            6,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            6,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            21
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            18
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            17
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            20
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            6,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            14
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            6,
+            42,
+            46
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            13
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            11
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            6,
+            40,
+            44
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            12
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            3
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            2
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            5
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            4
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            6
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 3,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            28
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            25
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            27
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            26
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            22
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            24
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            23
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 4,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            67
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 5,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            33
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            30,
+            31,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            30,
+            31,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            30,
+            32,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            30,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            30,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            42,
+            30,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            29,
+            31,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            30
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            32,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            30,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            44,
+            29,
+            30
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -1,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            43,
+            30
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            40,
+            31,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            29,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            31,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            32,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            46,
+            29,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -1,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            39,
+            32
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -1,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            41,
+            31
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": 5,
+          "SouthTileSpriteId": 5,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 5,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": 5,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -1,
+          "AnimatedSpriteIds": [
+            65,
+            45,
+            29
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            55
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            38
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            57
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            56
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            58
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            59
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            34
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            37
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            35
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            36
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            48
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            47,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            54
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            50
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            53,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            52
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            43
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            42,
+            46
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            45
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            39
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            40,
+            44
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            66,
+            41
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            47
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            53
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            42
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            44
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            46
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65,
+            40
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            65
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 6,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            53,
+            62,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            69,
+            51,
+            61,
+            62
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            52,
+            62
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            47,
+            64,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            69,
+            49,
+            61,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            54,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            48,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            52
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            62
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            49,
+            53
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            69,
+            50,
+            61
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            50
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            59
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            54
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            58
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            48
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            56
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            57
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            55
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            54
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 6,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 6,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 6,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 6,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            69,
+            61
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            48
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            47,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            54
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            50
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            52
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            47
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69,
+            53
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            69
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 7,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            90
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            85
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            89
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            86
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            87
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            88
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            84
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 8,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            67
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 9,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            122
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            125
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            121
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            123
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            124
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            115
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            126
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            116
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            113
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            127
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            114
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            120
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            119
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            118
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            117
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            112
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 10,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            133
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            129
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            134
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            131
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            130
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            132
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            128
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 11,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            67
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 12,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            53,
+            62,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            157,
+            62,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            154,
+            51,
+            62,
+            61
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            52,
+            62
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            156,
+            62,
+            61
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            47,
+            63,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            159,
+            63,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            154,
+            62,
+            61
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            154,
+            49,
+            61,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            161,
+            61,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            54,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            48,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            63,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            53
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            52
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            53,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            154,
+            50,
+            61
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            50
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            59
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 12,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": 2,
+          "NorthwestTileSpriteId": 2,
+          "AnimatedSpriteIds": [
+            154,
+            61,
+            64
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            47
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            54
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            47,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 12,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            58
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            48
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 12,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            56
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            57
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            55
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 12,
+          "NortheastTileSpriteId": 2,
+          "SoutheastTileSpriteId": 2,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            62,
+            63
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            174
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            168
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            171
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            173
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            172
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            158
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            176
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            163
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            159,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            159,
+            53
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            160
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            175
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            162
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": 2,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            47
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": 2,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            49
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": 2,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            51
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": 2,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154,
+            53
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            157
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            156
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            161
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -1,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            159
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            154
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 13,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            170
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            164
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            169
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -1,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            165
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -1,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            166
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -1,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            167
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        },
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            155
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
+          "TileContextKey": {}
+        }
+      ]
+    },
+    {
+      "Id": 14,
+      "TileContexts": [
+        {
+          "NorthTileSpriteId": -3,
+          "EastTileSpriteId": -3,
+          "SouthTileSpriteId": -3,
+          "WestTileSpriteId": -3,
+          "NortheastTileSpriteId": -3,
+          "SoutheastTileSpriteId": -3,
+          "SouthwestTileSpriteId": -3,
+          "NorthwestTileSpriteId": -3,
+          "AnimatedSpriteIds": [
+            67
+          ],
+          "ObscuredAnimatedSpriteIds": [67],
           "TileContextKey": {}
         }
       ]

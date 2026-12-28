@@ -1,15 +1,1 @@
-{
-  "Materials": [
-    {
-      "Id": 1,
-      "MaterialName": "Blank",
-      "MaterialSubtypes": [
-        {
-          "MaterialModifier": 0,
-          "TopFaceTileSpriteId": 0,
-          "SideFaceTileSpriteId": 0
-        }
-      ]
-    }
-  ]
-}
+{"Materials":[{"Id":1,"MaterialName":"Grass","MaterialSubtypes":[{"MaterialModifier":0,"TopFaceTileSpriteId":2,"ObscuredTopFaceTileSpriteId":4,"SideFaceTileSpriteId":3}]},{"Id":2,"MaterialName":"Water","MaterialSubtypes":[{"MaterialModifier":0,"TopFaceTileSpriteId":0,"ObscuredTopFaceTileSpriteId":0,"SideFaceTileSpriteId":1}]},{"Id":3,"MaterialName":"Dirt","MaterialSubtypes":[{"MaterialModifier":0,"TopFaceTileSpriteId":5,"ObscuredTopFaceTileSpriteId":4,"SideFaceTileSpriteId":3}]},{"Id":4,"MaterialName":"Sand","MaterialSubtypes":[{"MaterialModifier":0,"TopFaceTileSpriteId":6,"ObscuredTopFaceTileSpriteId":6,"SideFaceTileSpriteId":7}]},{"Id":5,"MaterialName":"Rock","MaterialSubtypes":[{"MaterialModifier":0,"TopFaceTileSpriteId":9,"ObscuredTopFaceTileSpriteId":11,"SideFaceTileSpriteId":10}]},{"Id":6,"MaterialName":"Cobblestone","MaterialSubtypes":[{"MaterialModifier":0,"TopFaceTileSpriteId":12,"ObscuredTopFaceTileSpriteId":14,"SideFaceTileSpriteId":13}]}]}
