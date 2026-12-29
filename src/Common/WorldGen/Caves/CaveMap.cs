@@ -248,7 +248,7 @@ public sealed class CaveLevelMap
     public required int BaseFloorZ { get; init; }
 
     /// <summary>
-    ///     Vertical clearance of the level in blocks.
+    ///     Minimum vertical clearance of the level in blocks.
     /// </summary>
     public required int Headroom { get; init; }
 
@@ -263,8 +263,9 @@ public sealed class CaveLevelMap
     public required int[,] FloorZ { get; init; }
 
     /// <summary>
-    ///     Air blocks above the floor of each open cell; headroom may vary near shafts and
-    ///     mouths.
+    ///     Air blocks above the floor of each open cell: the ceiling-height field value,
+    ///     which varies per cell from the level's Headroom up to the generator's maximum
+    ///     carve height; may also be raised near shafts and mouths.
     /// </summary>
     public required byte[,] CarveHeight { get; init; }
 

@@ -68,6 +68,66 @@ public class TestCaveLevelGenerator
     }
 
     [Fact]
+    public void Generate_CarveHeightsVaryFromHeadroomUpToMaximum()
+    {
+        const int headroom = 2;
+        var map = Generate(MapSize, -16, headroom, 0.34);
+
+        var openCells = 0;
+        var min = byte.MaxValue;
+        var max = byte.MinValue;
+        var distinct = new HashSet<byte>();
+        for (var y = 0; y < MapSize; ++y)
+        {
+            for (var x = 0; x < MapSize; ++x)
+            {
+                if (!map.Open[x, y])
+                {
+                    Assert.Equal(0, map.CarveHeight[x, y]);
+                    continue;
+                }
+
+                ++openCells;
+                var height = map.CarveHeight[x, y];
+                Assert.InRange(height, (byte)headroom, (byte)CaveLevelGenerator.MaxCarveHeight);
+                min = Math.Min(min, height);
+                max = Math.Max(max, height);
+                distinct.Add(height);
+            }
+        }
+
+        Assert.True(openCells > 0, "The level should contain open cells.");
+        Assert.Equal(headroom, min);
+        Assert.Equal(CaveLevelGenerator.MaxCarveHeight, max);
+        Assert.True(distinct.Count >= 6,
+            $"Ceiling heights should span the range, saw {distinct.Count} distinct values.");
+    }
+
+    [Fact]
+    public void Generate_ConstrainedHeadroom_CeilingsStillCapAtMaximum()
+    {
+        const int headroom = 8;
+        var map = Generate(MapSize, -16, headroom, 0.34);
+
+        var openCells = 0;
+        var max = byte.MinValue;
+        for (var y = 0; y < MapSize; ++y)
+        {
+            for (var x = 0; x < MapSize; ++x)
+            {
+                if (!map.Open[x, y]) continue;
+                ++openCells;
+                var height = map.CarveHeight[x, y];
+                Assert.InRange(height, (byte)headroom, (byte)CaveLevelGenerator.MaxCarveHeight);
+                max = Math.Max(max, height);
+            }
+        }
+
+        Assert.True(openCells > 0, "The level should contain open cells.");
+        Assert.Equal(CaveLevelGenerator.MaxCarveHeight, max);
+    }
+
+    [Fact]
     public void Generate_RealizesConfiguredPorosityOnDryLand()
     {
         var map = Generate(MapSize, -16, 2, 0.34);
@@ -140,7 +200,8 @@ public class TestCaveLevelGenerator
             terrain.IsBank[32, y] = true;
         }
 
-        // Shallow level: ceiling (-16 to -12) within 3 blocks of the channel floor (-14).
+        // Shallow level: ceiling top (floor + up to 10 blocks) is within 3 blocks of the
+        // channel floor (-14) across the whole exclusion band.
         var shallow = new CaveLevelGenerator().Generate(
             new CaveLevel { FloorZ = -16, Headroom = 2 },
             terrain, new CaveOptions { Porosity = 0.34 }, Seed(0));

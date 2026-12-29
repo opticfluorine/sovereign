@@ -376,7 +376,7 @@ public sealed class CaveEntranceBuilder
         {
             var c = cells[i];
             var lf = level.FloorZ[c.X, c.Y];
-            if (!level.Open[c.X, c.Y] || c.FloorZ > lf + level.Headroom
+            if (!level.Open[c.X, c.Y] || c.FloorZ > lf + level.CarveHeight[c.X, c.Y]
                 || c.FloorZ <= lf) continue;
             // A tube cell whose air column overlaps the cavern's carve band, but whose
             // floor block lies inside that band, would float over cavern air: clamp the

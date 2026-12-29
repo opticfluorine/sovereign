@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using Sovereign.WorldGen.Biomes;
+using Sovereign.WorldGen.Caves;
 using Sovereign.WorldGen.Layout;
 
 namespace Sovereign.WorldGen;
@@ -37,9 +38,14 @@ public sealed class ProfileValidator
     private const int MaxDimension = 16384;
 
     /// <summary>
-    ///     Minimum vertical clearance in blocks between consecutive cave levels.
+    ///     Minimum vertical clearance in blocks between consecutive cave levels: the lower
+    ///     level's ceiling can reach MaxFloorDeviation + MaxCarveHeight above its base
+    ///     floor, and the upper level's floor can sit MaxFloorDeviation below its base, so
+    ///     the base floors must be more than 2 * MaxFloorDeviation + MaxCarveHeight apart
+    ///     for the carved bands never to touch.
     /// </summary>
-    private const int MinCaveLevelClearance = 10;
+    private const int MinCaveLevelClearance =
+        2 * CaveLevelGenerator.MaxFloorDeviation + CaveLevelGenerator.MaxCarveHeight + 1;
 
     /// <summary>
     ///     Minimum depth in blocks of the topmost cave floor below the top of the stone bands.

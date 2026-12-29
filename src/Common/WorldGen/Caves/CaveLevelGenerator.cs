@@ -61,17 +61,18 @@ public sealed class CaveLevelResult
 }
 
 /// <summary>
-///     Generates one cave level: a near-flat floor field, a fractal Worley porosity mask,
-///     the water-proximity exclusion, and union-find connectivity repair. Floors vary at
-///     most two blocks from the base and never step more than one between adjacent open
-///     cells, so no rapid vertical oscillation is possible by construction.
+///     Generates one cave level: a cavern-scale fBm floor field, a cavern-scale fBm
+///     ceiling field (2..10 blocks above the floor), a fractal Worley porosity mask, the
+///     water-proximity exclusion, and union-find connectivity repair. Floors vary at most
+///     two blocks from the base and never step more than one between adjacent open cells,
+///     so no rapid vertical oscillation is possible by construction.
 /// </summary>
 public sealed class CaveLevelGenerator
 {
     /// <summary>
     ///     Wavelength of the base octave of the floor field, in blocks.
     /// </summary>
-    private const float FloorFieldWavelength = 400f;
+    private const float FloorFieldWavelength = 48f;
 
     /// <summary>
     ///     Octave count of the floor field fBm.
@@ -81,7 +82,29 @@ public sealed class CaveLevelGenerator
     /// <summary>
     ///     Maximum floor deviation from the base floor Z, in blocks.
     /// </summary>
-    private const int MaxFloorDeviation = 2;
+    public const int MaxFloorDeviation = 2;
+
+    /// <summary>
+    ///     Wavelength of the base octave of the ceiling-height field, in blocks.
+    /// </summary>
+    private const float CeilingFieldWavelength = 32f;
+
+    /// <summary>
+    ///     Octave count of the ceiling-height field fBm.
+    /// </summary>
+    private const int CeilingFieldOctaves = 2;
+
+    /// <summary>
+    ///     Contrast of the ceiling-height mapping: how much of the noise range sweeps the
+    ///     full Headroom..MaxCarveHeight span. At 0.75 the realized histogram spreads
+    ///     nearly uniformly over the span with both extremes present.
+    /// </summary>
+    private const float CeilingFieldContrast = 0.75f;
+
+    /// <summary>
+    ///     Maximum carve height above the floor of an open cell, in blocks.
+    /// </summary>
+    public const int MaxCarveHeight = 10;
 
     /// <summary>
     ///     Wavelength of the base octave of the Worley porosity field, in blocks.
@@ -159,9 +182,10 @@ public sealed class CaveLevelGenerator
         height = terrain.Height;
 
         var floorZ = BuildFloorField(level, seed);
+        var ceiling = BuildCeilingField(level, seed);
         var worley = BuildWorleyField(seed);
         var open = BuildOpenMask(worley, CalibrateThreshold(worley, options.Porosity));
-        var excluded = BuildWaterExclusion(floorZ, level, terrain);
+        var excluded = BuildWaterExclusion(floorZ, ceiling, terrain);
         for (var y = 0; y < height; ++y)
         {
             for (var x = 0; x < width; ++x)
@@ -188,7 +212,7 @@ public sealed class CaveLevelGenerator
                 Headroom = level.Headroom,
                 Open = open,
                 FloorZ = floorZ,
-                CarveHeight = BuildCarveHeights(open, level.Headroom),
+                CarveHeight = BuildCarveHeights(open, ceiling),
                 Worley = QuantizeWorley(worley),
                 WaterExcluded = excluded
             },
@@ -201,8 +225,9 @@ public sealed class CaveLevelGenerator
     }
 
     /// <summary>
-    ///     Builds the floor field: base floor Z plus a low-frequency fBm offset clamped to
-    ///     two blocks.
+    ///     Builds the floor field: base floor Z plus a cavern-scale fBm offset clamped to
+    ///     MaxFloorDeviation blocks — gentle swells and dips at cavern scale rather than
+    ///     one map-wide tilt.
     /// </summary>
     /// <param name="level">Level configuration.</param>
     /// <param name="seed">Level sub-seed.</param>
@@ -222,6 +247,35 @@ public sealed class CaveLevelGenerator
         });
 
         return floorZ;
+    }
+
+    /// <summary>
+    ///     Builds the ceiling-height field: the carve height of every cell, a cavern-scale
+    ///     fBm mapped onto <c>[Headroom, MaxCarveHeight]</c>. The field is defined for all
+    ///     cells (not only open ones) so the water-proximity exclusion can check the real
+    ///     ceiling top before the open mask exists.
+    /// </summary>
+    /// <param name="level">Level configuration; its Headroom is the minimum ceiling
+    /// height.</param>
+    /// <param name="seed">Level sub-seed.</param>
+    /// <returns>Carved ceiling height above the floor per cell.</returns>
+    private byte[,] BuildCeilingField(CaveLevel level, ulong seed)
+    {
+        var noise = new SeededNoise(SeedDerivation.DeriveSubSeed(seed, "CeilingField"));
+        var span = Math.Max(0, MaxCarveHeight - level.Headroom);
+        var ceiling = new byte[width, height];
+        Parallel.For(0, height, y =>
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                var value = Math.Clamp(
+                    noise.Fbm(x, y, CeilingFieldWavelength, CeilingFieldOctaves), -1f, 1f);
+                var t = Math.Clamp(0.5f + CeilingFieldContrast * value, 0f, 1f);
+                ceiling[x, y] = (byte)(level.Headroom + (int)MathF.Round(t * span));
+            }
+        });
+
+        return ceiling;
     }
 
     /// <summary>
@@ -311,10 +365,10 @@ public sealed class CaveLevelGenerator
     ///     corridors can never route through excluded rock.
     /// </summary>
     /// <param name="floorZ">Floor field.</param>
-    /// <param name="level">Level configuration.</param>
+    /// <param name="ceiling">Ceiling-height field (carve height above the floor).</param>
     /// <param name="terrain">Terrain map.</param>
     /// <returns>The water exclusion mask.</returns>
-    private bool[,] BuildWaterExclusion(int[,] floorZ, CaveLevel level, TerrainMap terrain)
+    private bool[,] BuildWaterExclusion(int[,] floorZ, byte[,] ceiling, TerrainMap terrain)
     {
         var nearWater = BuildNearWaterMask(terrain);
         var excluded = new bool[width, height];
@@ -322,7 +376,7 @@ public sealed class CaveLevelGenerator
         {
             for (var x = 0; x < width; ++x)
             {
-                var ceilingZ = floorZ[x, y] + level.Headroom;
+                var ceilingZ = floorZ[x, y] + ceiling[x, y];
                 var excludedHere = terrain.IsLake[x, y]
                     && terrain.LakeSurfaceZ[x, y] - floorZ[x, y] < MinLakeColumnDepth;
                 excludedHere |= nearWater[x, y]
@@ -929,19 +983,20 @@ public sealed class CaveLevelGenerator
     }
 
     /// <summary>
-    ///     Builds the carve height array: the level headroom above every open floor cell.
+    ///     Builds the carve height array: the ceiling-height field masked to the open
+    ///     cells (zero for solid cells).
     /// </summary>
     /// <param name="open">Open mask.</param>
-    /// <param name="headroom">Level headroom in blocks.</param>
+    /// <param name="ceiling">Ceiling-height field.</param>
     /// <returns>Carve height per cell; zero for solid cells.</returns>
-    private byte[,] BuildCarveHeights(bool[,] open, int headroom)
+    private byte[,] BuildCarveHeights(bool[,] open, byte[,] ceiling)
     {
         var carveHeight = new byte[width, height];
         for (var y = 0; y < height; ++y)
         {
             for (var x = 0; x < width; ++x)
             {
-                if (open[x, y]) carveHeight[x, y] = (byte)headroom;
+                if (open[x, y]) carveHeight[x, y] = ceiling[x, y];
             }
         }
 
