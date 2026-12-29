@@ -207,6 +207,15 @@ public sealed class SegmentView
             }
         }
 
+        foreach (var tube in caves.Entrances)
+        {
+            foreach (var cell in tube.Cells)
+            {
+                if (cell.X != x || cell.Y != y) continue;
+                if (z >= cell.FloorZ + 1 && z <= cell.FloorZ + cell.Height) return true;
+            }
+        }
+
         return false;
     }
 }

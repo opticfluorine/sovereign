@@ -529,10 +529,12 @@ public sealed class ProfileValidator
 
         ValidateCaveCount("shaftsPerLevelPair", caves.ShaftsPerLevelPair, issues);
         ValidateCaveCount("surfaceMouths", caves.SurfaceMouths, issues);
+        ValidateCaveCount("surfaceEntrances", caves.SurfaceEntrances, issues);
         ValidateCaveTunings(caves, issues);
 
         var hasCaveLevels = profile.CaveLevels is { Count: > 0 };
-        if (!hasCaveLevels && (caves.ShaftsPerLevelPair != 0 || caves.SurfaceMouths != 0))
+        if (!hasCaveLevels && (caves.ShaftsPerLevelPair != 0 || caves.SurfaceMouths != 0
+                                || caves.SurfaceEntrances != 0))
             issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
                 "caves must be absent or all-zero when caveLevels is empty."));
     }

@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -249,7 +250,26 @@ public sealed class WorldGenPlanJobRunner
             ResolvedTemplates = plan.ResolvedTemplates.IdsByName,
             Statistics = plan.Statistics.Format(),
             PreviewPath = plan.PreviewPath,
-            CavePreviewPaths = plan.CavePreviewPaths
+            CavePreviewPaths = plan.CavePreviewPaths,
+            CaveEntrances = plan.Caves is null
+                ? new List<StagedCaveEntrance>()
+                : plan.Caves.Entrances.Select(e => new StagedCaveEntrance
+                {
+                    EntranceX = e.EntranceX,
+                    EntranceY = e.EntranceY,
+                    SurfaceZ = e.SurfaceZ,
+                    HeadingX = e.HeadingX,
+                    HeadingY = e.HeadingY,
+                    ReachesCavern = e.ReachesCavern,
+                    EndFloorZ = e.EndFloorZ,
+                    Cells = e.Cells.Select(c => new StagedCaveEntranceCell
+                    {
+                        X = c.X,
+                        Y = c.Y,
+                        FloorZ = c.FloorZ,
+                        Height = c.Height
+                    }).ToList()
+                }).ToList()
         };
 
         var path = Path.Combine(plan.StagingDirectory, "plan.json");
@@ -325,5 +345,59 @@ public sealed class WorldGenPlanJobRunner
         ///     Absolute paths of the rendered cave preview images.
         /// </summary>
         public IReadOnlyList<string> CavePreviewPaths { get; init; } = new List<string>();
+
+        /// <summary>
+        ///     Hillside cave entrance tubes of the plan's cave map, for the entrance-run
+        ///     preview renderer.
+        /// </summary>
+        public IReadOnlyList<StagedCaveEntrance> CaveEntrances { get; init; } = new List<StagedCaveEntrance>();
+    }
+
+    /// <summary>
+    ///     One staged cave entrance tube.
+    /// </summary>
+    private sealed class StagedCaveEntrance
+    {
+        /// <summary>X coordinate of the entrance cell on the hillside face.</summary>
+        public int EntranceX { get; init; }
+
+        /// <summary>Y coordinate of the entrance cell on the hillside face.</summary>
+        public int EntranceY { get; init; }
+
+        /// <summary>Surface height at the entrance cell.</summary>
+        public int SurfaceZ { get; init; }
+
+        /// <summary>X component of the face heading.</summary>
+        public int HeadingX { get; init; }
+
+        /// <summary>Y component of the face heading.</summary>
+        public int HeadingY { get; init; }
+
+        /// <summary>Whether the tube ends inside an open cavern cell.</summary>
+        public bool ReachesCavern { get; init; }
+
+        /// <summary>Floor Z of the last tube cell.</summary>
+        public int EndFloorZ { get; init; }
+
+        /// <summary>Carved cells of the tube in walk order.</summary>
+        public IReadOnlyList<StagedCaveEntranceCell> Cells { get; init; } = new List<StagedCaveEntranceCell>();
+    }
+
+    /// <summary>
+    ///     One staged cave entrance tube cell.
+    /// </summary>
+    private sealed class StagedCaveEntranceCell
+    {
+        /// <summary>X coordinate of the column.</summary>
+        public int X { get; init; }
+
+        /// <summary>Y coordinate of the column.</summary>
+        public int Y { get; init; }
+
+        /// <summary>Floor Z of the carved cell.</summary>
+        public int FloorZ { get; init; }
+
+        /// <summary>Blocks of air carved above the floor.</summary>
+        public int Height { get; init; }
     }
 }

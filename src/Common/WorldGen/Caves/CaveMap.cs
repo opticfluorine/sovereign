@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System;
 using System.Collections.Generic;
 
 namespace Sovereign.WorldGen.Caves;
@@ -138,6 +139,94 @@ public sealed class CaveMouth
 }
 
 /// <summary>
+///     One carved cell of a cave entrance tube: the floor Z and the air height above it
+///     in that column. A tube cell always has at least <see cref="CaveEntranceTube.MinHeight" />
+///     blocks of air so a player can walk it.
+/// </summary>
+public sealed class CaveEntranceCell
+{
+    /// <summary>
+    ///     X coordinate of the column.
+    /// </summary>
+    public required int X { get; init; }
+
+    /// <summary>
+    ///     Y coordinate of the column.
+    /// </summary>
+    public required int Y { get; init; }
+
+    /// <summary>
+    ///     Floor Z of the carved cell: the highest solid block in the column.
+    /// </summary>
+    public required int FloorZ { get; init; }
+
+    /// <summary>
+    ///     Blocks of air carved above the floor, in [2, 4].
+    /// </summary>
+    public required int Height { get; init; }
+}
+
+/// <summary>
+///     A cave entrance tube: a meandering, descending tunnel carved from a hillside
+///     face into the rock, ending either inside a cavern of the shallowest level or in
+///     a blind pocket. The tube is a separate carve from the per-level open mask so it
+///     can cross Z freely; the segment assembler carves both.
+/// </summary>
+public sealed class CaveEntranceTube
+{
+    /// <summary>
+    ///     Minimum air height of any tube cell, in blocks: the walkable clearance.
+    /// </summary>
+    public const int MinHeight = 2;
+
+    /// <summary>
+    ///     Maximum air height of any tube cell, in blocks.
+    /// </summary>
+    public const int MaxHeight = 4;
+
+    /// <summary>
+    ///     X coordinate of the entrance cell on the hillside face.
+    /// </summary>
+    public required int EntranceX { get; init; }
+
+    /// <summary>
+    ///     Y coordinate of the entrance cell on the hillside face.
+    /// </summary>
+    public required int EntranceY { get; init; }
+
+    /// <summary>
+    ///     Surface height at the entrance cell.
+    /// </summary>
+    public required int SurfaceZ { get; init; }
+
+    /// <summary>
+    ///     X component of the initial heading, in the downhill direction of the face.
+    /// </summary>
+    public required int HeadingX { get; init; }
+
+    /// <summary>
+    ///     Y component of the initial heading, in the downhill direction of the face.
+    /// </summary>
+    public required int HeadingY { get; init; }
+
+    /// <summary>
+    ///     Carved cells in walk order from the entrance.
+    /// </summary>
+    public required IReadOnlyList<CaveEntranceCell> Cells { get; init; }
+
+    /// <summary>
+    ///     Whether the tube's last cell lies inside an open cell of the shallowest
+    ///     cave level: the tube opens into a cavern. false when it ends blind.
+    /// </summary>
+    public required bool ReachesCavern { get; init; }
+
+    /// <summary>
+    ///     Floor Z of the last cell.
+    /// </summary>
+    public int EndFloorZ => Cells.Count == 0 ? SurfaceZ : Cells[^1].FloorZ;
+}
+
+/// <summary>
 ///     Per-level carved data of one cave level. All arrays are indexed <c>[x, y]</c> over
 ///     footprint-local coordinates; cells that are not open carry undefined floor data.
 /// </summary>
@@ -222,6 +311,12 @@ public sealed class CaveMap
     ///     Surface mouths on the shallowest level.
     /// </summary>
     public required IReadOnlyList<CaveMouth> MouthList { get; init; }
+
+    /// <summary>
+    ///     Hillside entrance tubes carved from the surface into the shallowest level.
+    ///     Empty when the profile places no entrances.
+    /// </summary>
+    public IReadOnlyList<CaveEntranceTube> Entrances { get; init; } = Array.Empty<CaveEntranceTube>();
 
     /// <summary>
     ///     Surface mouth columns: the 2x2 shaft columns of every placed mouth.

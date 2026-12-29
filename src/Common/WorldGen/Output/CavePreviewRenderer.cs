@@ -60,6 +60,11 @@ public sealed class CavePreviewRenderer
     private static readonly (byte R, byte G, byte B) MouthRingColor = (220, 40, 40);
 
     /// <summary>
+    ///     Entrance tube color: drawn as a one-pixel path over the level.
+    /// </summary>
+    private static readonly (byte R, byte G, byte B) EntranceColor = (255, 140, 0);
+
+    /// <summary>
     ///     Marker colors per level pair index.
     /// </summary>
     private static readonly (byte R, byte G, byte B)[] PairColors =
@@ -187,6 +192,15 @@ public sealed class CavePreviewRenderer
             DrawCircle(pixels, width, height,
                 (mouth.X + 1) / factor, (mouth.Y + 1) / factor, MouthRingRadius,
                 MouthRingColor);
+        }
+
+        foreach (var tube in caves.Entrances)
+        {
+            foreach (var cell in tube.Cells)
+            {
+                DrawCircle(pixels, width, height, cell.X / factor, cell.Y / factor, 0,
+                    EntranceColor);
+            }
         }
     }
 

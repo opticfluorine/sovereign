@@ -83,7 +83,9 @@ public class TestPlanStatistics
                     ComponentsBeforeRepair = 5,
                     ComponentsAfterRepair = 1,
                     ShaftCount = 3,
-                    MouthCount = 2
+                    MouthCount = 2,
+                    EntranceCount = 1,
+                    EntrancesReachingCavern = 0
                 }
             },
             WaterProximityViolations = 0,
