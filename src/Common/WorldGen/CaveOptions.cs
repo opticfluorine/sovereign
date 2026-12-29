@@ -53,6 +53,13 @@ public sealed class CaveOptions
     public int SurfaceMouths { get; set; }
 
     /// <summary>
+    ///     Number of hillside cave entrances to generate. Each entrance is a meandering
+    ///     tube walked from a hillside face into the rock, ending in a cavern or blind.
+    ///     Independent of <see cref="SurfaceMouths" />.
+    /// </summary>
+    public int SurfaceEntrances { get; set; }
+
+    /// <summary>
     ///     Fraction of a cave level's area that is open, in [0.1, 0.6].
     /// </summary>
     public double Porosity { get; set; } = DefaultPorosity;

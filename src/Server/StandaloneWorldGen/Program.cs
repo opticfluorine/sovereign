@@ -21,6 +21,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using Sovereign.WorldGen;
+using Sovereign.WorldGen.Caves;
 using Sovereign.WorldGen.Output;
 
 namespace Sovereign.StandaloneWorldGen;
@@ -51,6 +52,7 @@ public static class Program
                 "plan" => Plan(args.Skip(1).ToArray()),
                 "inspect" => Inspect(args.Skip(1).ToArray()),
                 "view" => View(args.Skip(1).ToArray()),
+                "entrance" => Entrance(args.Skip(1).ToArray()),
                 _ => Usage()
             };
         }
@@ -71,11 +73,15 @@ public static class Program
               StandaloneWorldGen plan    --profile-dir DIR --profile NAME --seed N
                                          [--origin X,Y] --out DIR
                                          [--max-dimension PX] [--no-anchor-overlay]
+                                         [--entrances N]
               StandaloneWorldGen inspect --staging DIR --center X,Y --z MIN,MAX
                                          [--section XZ|YZ --at OFFSET] [--per-row N]
               StandaloneWorldGen view    --staging DIR --center X,Y
                                          [--z MIN,MAX] [--scale PX] [--time US]
                                          [--flip-y] [--client-data DIR] [--seed-sql PATH]
+                                         [--out FILE]
+              StandaloneWorldGen entrance --staging DIR [--entrance N]
+                                         [--scale PX] [--margin N] [--z MIN,MAX]
                                          [--out FILE]
 
             plan     runs the full pipeline and writes segments/, preview PNGs, and
@@ -101,6 +107,14 @@ public static class Program
                      src/Client/SovereignClient/Data); block template tile IDs come
                      from the server's seed migration (default: the repo's
                      src/Server/Persistence/Migrations/Full/Full_sqlite.sql).
+            entrance renders one cave entrance run from its mouth on the hillside
+                     down the entrance tube to the cavern it reaches, as an isometric
+                     cutaway: the terrain surface dimmed as a heightfield, the carved
+                     void bright on top (mouth green, tube amber, tube end purple,
+                     other cave void blue). --entrance is the 1-based entrance index
+                     (default 1); --scale is output pixels per block edge (default 6);
+                     --margin is blocks of terrain context around the tube footprint
+                     (default 12). Reads the caveEntrances recorded in plan.json.
             """);
         return 2;
     }
@@ -154,6 +168,14 @@ public static class Program
             profile.Preview.ShowAnchorOverlay = false;
         }
 
+        // Tuning override so a profile's entrance count can be varied without editing
+        // the shipped JSON; the default is whatever the profile says.
+        if (options.TryGetValue("entrances", out var entrancesText))
+        {
+            profile.Caves ??= new CaveOptions();
+            profile.Caves.SurfaceEntrances = int.Parse(entrancesText);
+        }
+
         if (Directory.Exists(output))
         {
             throw new IOException($"output directory already exists: {output}");
@@ -191,7 +213,18 @@ public static class Program
             MinZ = plan.Profile.BedrockZ,
             MaxZ = plan.Profile.SurfaceMaxZ,
             Templates = resolved.IdsByName,
-            Statistics = plan.Statistics.Format()
+            Statistics = plan.Statistics.Format(),
+            CaveEntrances = plan.Caves?.Entrances.Select(e => new
+            {
+                e.EntranceX,
+                e.EntranceY,
+                e.SurfaceZ,
+                e.HeadingX,
+                e.HeadingY,
+                e.ReachesCavern,
+                e.EndFloorZ,
+                Cells = e.Cells.Select(c => new { c.X, c.Y, c.FloorZ, c.Height }).ToList()
+            }).ToList()
         };
         File.WriteAllText(Path.Combine(output, "plan.json"),
             JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
@@ -302,6 +335,162 @@ public static class Program
         return 0;
     }
 
+    // ---------------------------------------------------------------- entrance
+
+    /// <summary>
+    ///     Runs the entrance command: renders one cave entrance run as an isometric
+    ///     cutaway from its mouth on the hillside down the tube to the cavern it reaches.
+    /// </summary>
+    private static int Entrance(string[] args)
+    {
+        var options = ParseOptions(args);
+        var staging = Path.GetFullPath(Required(options, "staging"));
+        var entrances = LoadCaveEntrances(staging);
+        if (entrances.Count == 0)
+        {
+            throw new InvalidDataException(
+                "plan.json carries no cave entrances; plan with caves.surfaceEntrances > 0.");
+        }
+
+        var index = options.TryGetValue("entrance", out var indexArg)
+            ? int.Parse(indexArg)
+            : 1;
+        if (index < 1 || index > entrances.Count)
+        {
+            throw new ArgumentException(
+                $"--entrance must be in 1..{entrances.Count} ({entrances.Count} entrances in the plan).");
+        }
+
+        var entrance = entrances[index - 1];
+        var (minZ, maxZ) = ZRange(options, staging);
+        var scale = options.TryGetValue("scale", out var scaleArg)
+            ? int.Parse(scaleArg)
+            : CaveEntranceIsoRenderer.DefaultScale;
+        var margin = options.TryGetValue("margin", out var marginArg)
+            ? int.Parse(marginArg)
+            : CaveEntranceIsoRenderer.DefaultMargin;
+        var names = LoadNames(staging);
+
+        var renderer = new CaveEntranceIsoRenderer();
+        var view = renderer.Render(staging, entrance, names, scale, margin, minZ, maxZ);
+
+        var path = options.TryGetValue("out", out var outArg)
+            ? Path.GetFullPath(outArg)
+            : Path.Combine(staging,
+                $"entrance_{index}_{entrance.EntranceX}_{entrance.EntranceY}.png");
+        PngWriter.WritePng(path, view.Width, view.Height, view.Pixels, CompressionLevel.Optimal);
+        Console.WriteLine(
+            $"entrance {index}/{entrances.Count} at ({entrance.EntranceX},{entrance.EntranceY}) " +
+            $"depth {entrance.SurfaceZ - entrance.EndFloorZ}, {entrance.Cells.Count} cells, " +
+            $"{(entrance.ReachesCavern ? "reaches a cavern" : "ends blind")}: {path} " +
+            $"({view.Width}x{view.Height}, {scale} px/block)");
+        Console.WriteLine(
+            "legend: green = mouth cell, amber = tube interior, purple = tube end, " +
+            "blue = cave void (caverns, shafts), dim colors = terrain surface");
+        return 0;
+    }
+
+    /// <summary>
+    ///     Loads the cave entrance tubes recorded in the staging manifest. Accepts either
+    ///     the standalone writer's PascalCase or the server writer's camelCase keys.
+    /// </summary>
+    /// <param name="staging">Staging directory holding <c>plan.json</c>.</param>
+    /// <returns>Entrance tubes in placement order.</returns>
+    private static List<CaveEntranceTube> LoadCaveEntrances(string staging)
+    {
+        var path = Path.Combine(staging, "plan.json");
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException($"plan.json not found in {staging}.", path);
+        }
+
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var root = document.RootElement;
+        if (!TryGetProperty(root, "caveEntrances", out var list)
+            || list.ValueKind != JsonValueKind.Array)
+        {
+            return new List<CaveEntranceTube>();
+        }
+
+        var entrances = new List<CaveEntranceTube>();
+        foreach (var entry in list.EnumerateArray())
+        {
+            var cells = new List<CaveEntranceCell>();
+            if (TryGetProperty(entry, "cells", out var cellList)
+                && cellList.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var cell in cellList.EnumerateArray())
+                {
+                    cells.Add(new CaveEntranceCell
+                    {
+                        X = IntOf(cell, "x"),
+                        Y = IntOf(cell, "y"),
+                        FloorZ = IntOf(cell, "floorZ"),
+                        Height = IntOf(cell, "height")
+                    });
+                }
+            }
+
+            entrances.Add(new CaveEntranceTube
+            {
+                EntranceX = IntOf(entry, "entranceX"),
+                EntranceY = IntOf(entry, "entranceY"),
+                SurfaceZ = IntOf(entry, "surfaceZ"),
+                HeadingX = IntOf(entry, "headingX"),
+                HeadingY = IntOf(entry, "headingY"),
+                ReachesCavern = BoolOf(entry, "reachesCavern"),
+                Cells = cells
+            });
+        }
+
+        return entrances;
+    }
+
+    /// <summary>
+    ///     Case-insensitive property lookup on a JSON object.
+    /// </summary>
+    /// <param name="element">JSON object.</param>
+    /// <param name="name">Property name to find, ignoring case.</param>
+    /// <param name="value">Found value.</param>
+    /// <returns>true if found.</returns>
+    private static bool TryGetProperty(JsonElement element, string name, out JsonElement value)
+    {
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!property.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            value = property.Value;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
+    /// <summary>
+    ///     Reads an integer property from a JSON object, or zero when absent.
+    /// </summary>
+    /// <param name="element">JSON object.</param>
+    /// <param name="name">Property name.</param>
+    /// <returns>Integer value.</returns>
+    private static int IntOf(JsonElement element, string name)
+    {
+        return TryGetProperty(element, name, out var value) && value.ValueKind == JsonValueKind.Number
+            ? value.GetInt32()
+            : 0;
+    }
+
+    /// <summary>
+    ///     Reads a boolean property from a JSON object, or false when absent.
+    /// </summary>
+    /// <param name="element">JSON object.</param>
+    /// <param name="name">Property name.</param>
+    /// <returns>Boolean value.</returns>
+    private static bool BoolOf(JsonElement element, string name)
+    {
+        return TryGetProperty(element, name, out var value)
+               && value.ValueKind == JsonValueKind.True;
+    }
+
     /// <summary>
     ///     Locates a repo-relative path by searching upward from the working directory and
     ///     from the assembly directory.
@@ -342,7 +531,21 @@ public static class Program
 
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(staging, "plan.json")));
         var root = document.RootElement;
-        return (root.GetProperty("MinZ").GetInt32(), root.GetProperty("MaxZ").GetInt32());
+        // The standalone manifest writes MinZ/MaxZ; the server manifest spells the
+        // segment index bounds minSegmentZ/maxSegmentZ.
+        if (TryGetProperty(root, "MinZ", out var minZ) && TryGetProperty(root, "MaxZ", out var maxZ))
+        {
+            return (minZ.GetInt32(), maxZ.GetInt32());
+        }
+
+        if (TryGetProperty(root, "MinSegmentZ", out var minSeg)
+            && TryGetProperty(root, "MaxSegmentZ", out var maxSeg))
+        {
+            return (minSeg.GetInt32() * DecodedSegment.Length,
+                (maxSeg.GetInt32() + 1) * DecodedSegment.Length - 1);
+        }
+
+        throw new InvalidDataException("plan.json carries no Z range; pass --z MIN,MAX.");
     }
 
     /// <summary>

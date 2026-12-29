@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Sovereign.WorldGen.Biomes;
@@ -111,7 +112,9 @@ public sealed class CaveStage
             Height = profile.Height,
             Levels = levelMaps,
             Shafts = shafts.Shafts,
-            MouthList = shafts.Mouths
+            MouthList = shafts.Mouths,
+            Entrances = new CaveEntranceBuilder().Build(levelMaps[0], terrain, biomes, options,
+                SeedDerivation.DeriveSubSeed(seed, "Caves.Entrances"))
         };
         map.CountOpenCells();
 
@@ -234,7 +237,9 @@ public sealed class CaveStage
                 ComponentsBeforeRepair = result.ComponentsBeforeRepair,
                 ComponentsAfterRepair = result.ComponentsAfterRepair,
                 ShaftCount = shaftsPerLevel[i],
-                MouthCount = i == 0 ? map.MouthList.Count : 0
+                MouthCount = i == 0 ? map.MouthList.Count : 0,
+                EntranceCount = i == 0 ? map.Entrances.Count : 0,
+                EntrancesReachingCavern = i == 0 ? map.Entrances.Count(e => e.ReachesCavern) : 0
             });
         }
 
@@ -249,7 +254,8 @@ public sealed class CaveStage
     /// <summary>
     ///     Audits the completed cave map against the water-proximity rule: no open cell may
     ///     sit within the audit radius of a river or lake without the required ceiling
-    ///     clearance, and no open cell may sit in a shallow column under a lake.
+    ///     clearance, no open cell may sit in a shallow column under a lake, and no
+    ///     entrance tube cell may sit within the audit radius of a river or lake.
     /// </summary>
     /// <param name="map">Completed cave map.</param>
     /// <param name="terrain">Terrain map.</param>
@@ -277,6 +283,18 @@ public sealed class CaveStage
                     }
                 }
             });
+        }
+
+        foreach (var tube in map.Entrances)
+        {
+            foreach (var cell in tube.Cells)
+            {
+                if (!nearWater[cell.Y * map.Width + cell.X]) continue;
+                if (terrain.Heights[cell.X, cell.Y] - (cell.FloorZ + cell.Height) < 3)
+                {
+                    ++violations;
+                }
+            }
         }
 
         return violations;

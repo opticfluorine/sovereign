@@ -73,6 +73,18 @@ public sealed class CaveLevelStats
     ///     Number of surface mouths on the level; zero below the shallowest level.
     /// </summary>
     public required int MouthCount { get; init; }
+
+    /// <summary>
+    ///     Number of hillside entrance tubes on the level; zero below the shallowest
+    ///     level. Counts entrances that end blind and entrances that reach a cavern.
+    /// </summary>
+    public required int EntranceCount { get; init; }
+
+    /// <summary>
+    ///     Number of entrance tubes on the level whose last cell lies inside an open
+    ///     cell: the entrance opens into a cavern.
+    /// </summary>
+    public required int EntrancesReachingCavern { get; init; }
 }
 
 /// <summary>
@@ -111,7 +123,8 @@ public sealed class CaveStats
                 $"{100.0 * level.OpenFraction:F1}% open ({level.OpenCells} cells), " +
                 $"repair {level.RepairCorridorCells}, " +
                 $"components {level.ComponentsBeforeRepair}->{level.ComponentsAfterRepair}, " +
-                $"shafts {level.ShaftCount}, mouths {level.MouthCount}");
+                $"shafts {level.ShaftCount}, mouths {level.MouthCount}, entrances {level.EntranceCount}" +
+                (level.EntrancesReachingCavern > 0 ? $" ({level.EntrancesReachingCavern} reach a cavern)" : ""));
         }
 
         builder.AppendLine(

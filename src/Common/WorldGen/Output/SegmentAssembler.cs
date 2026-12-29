@@ -403,6 +403,17 @@ public sealed class SegmentAssembler
                 }
             }
         }
+
+        // Entrance tubes are carved last: a tube crossing a shaft's re-solidified ring
+        // must win, since the ring exists to seal the shaft, not the entrance.
+        foreach (var tube in caves.Entrances)
+        {
+            foreach (var cell in tube.Cells)
+            {
+                Carve(grid, localOriginX, localOriginY, baseZ, cell.X, cell.Y,
+                    cell.FloorZ + 1, cell.FloorZ + cell.Height);
+            }
+        }
     }
 
     /// <summary>
