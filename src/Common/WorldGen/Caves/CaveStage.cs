@@ -43,10 +43,10 @@ public sealed class CaveStageResult
 }
 
 /// <summary>
-///     Orchestrates per-level cave generation, staircase shafts, and surface mouths. A
-///     level that exceeds its repair budget or falls far short of its target porosity is
-///     resampled with derived sub-seeds; the best attempt is always accepted, so cave
-///     generation never hard-fails the plan.
+///     Orchestrates per-level cave generation, wandering paths between adjacent levels, and
+///     surface mouths. A level that exceeds its repair budget or falls far short of its
+///     target porosity is resampled with derived sub-seeds; the best attempt is always
+///     accepted, so cave generation never hard-fails the plan.
 /// </summary>
 public sealed class CaveStage
 {
@@ -101,9 +101,9 @@ public sealed class CaveStage
         }
 
 
-        var shaftBuilder = new CaveShaftBuilder();
-        var shafts = shaftBuilder.Build(levelMaps, terrain, biomes, options,
-            SeedDerivation.DeriveSubSeed(seed, "Caves.Shafts"),
+        var paths = new CaveLevelPathBuilder().Build(levelMaps, options,
+            SeedDerivation.DeriveSubSeed(seed, "Caves.LevelPaths"));
+        var mouths = new CaveMouthBuilder().BuildMouths(levelMaps, terrain, biomes, options,
             SeedDerivation.DeriveSubSeed(seed, "Caves.Mouths"));
 
         var map = new CaveMap
@@ -111,8 +111,8 @@ public sealed class CaveStage
             Width = profile.Width,
             Height = profile.Height,
             Levels = levelMaps,
-            Shafts = shafts.Shafts,
-            MouthList = shafts.Mouths,
+            LevelPaths = paths,
+            MouthList = mouths,
             Entrances = new CaveEntranceBuilder().Build(levelMaps[0], terrain, biomes, options,
                 SeedDerivation.DeriveSubSeed(seed, "Caves.Entrances"))
         };
@@ -121,7 +121,7 @@ public sealed class CaveStage
         return new CaveStageResult
         {
             Map = map,
-            Stats = BuildStats(map, levelResults, options, warnings, terrain)
+            Stats = BuildStats(map, levelResults, levels, options, warnings, terrain)
         };
     }
 
@@ -141,19 +141,20 @@ public sealed class CaveStage
         CaveOptions options, ulong seed, int levelIndex, List<string> warnings)
     {
         var generator = new CaveLevelGenerator();
+        var porosity = EffectivePorosity(level, options);
         var best = GenerateAttempt(generator, level, terrain, options,
             SeedDerivation.DeriveSubSeed(seed, $"Caves.Level{levelIndex}"));
 
         for (var k = 1; k <= ResampleAttempts; ++k)
         {
-            if (Acceptable(best, options.Porosity)) break;
+            if (Acceptable(best, porosity)) break;
 
             var attempt = GenerateAttempt(generator, level, terrain, options,
                 SeedDerivation.DeriveSubSeed(seed, $"Caves.Level{levelIndex}.resample{k}"));
             if (attempt.RealizedOpenFraction > best.RealizedOpenFraction) best = attempt;
         }
 
-        if (!Acceptable(best, options.Porosity))
+        if (!Acceptable(best, porosity))
         {
             warnings.Add(
                 $"level {levelIndex + 1} stayed below its target porosity or exceeded its " +
@@ -162,6 +163,18 @@ public sealed class CaveStage
         }
 
         return best;
+    }
+
+    /// <summary>
+    ///     Resolves the porosity target of a level: the level's own override when set, the
+    ///     cave options' porosity otherwise.
+    /// </summary>
+    /// <param name="level">Level configuration.</param>
+    /// <param name="options">Cave generation options.</param>
+    /// <returns>Effective porosity target for the level.</returns>
+    private static double EffectivePorosity(CaveLevel level, CaveOptions options)
+    {
+        return level.Porosity ?? options.Porosity;
     }
 
     /// <summary>
@@ -198,32 +211,35 @@ public sealed class CaveStage
     /// </summary>
     /// <param name="map">Completed cave map.</param>
     /// <param name="levelResults">Accepted per-level results.</param>
+    /// <param name="levels">Level configuration from the profile.</param>
     /// <param name="options">Cave generation options.</param>
     /// <param name="warnings">Warning list accumulated during generation.</param>
     /// <param name="terrain">Terrain map.</param>
     /// <returns>Cave statistics.</returns>
     private static CaveStats BuildStats(CaveMap map, IReadOnlyList<CaveLevelResult> levelResults,
-        CaveOptions options, List<string> warnings, TerrainMap terrain)
+        IReadOnlyList<CaveLevel> levels, CaveOptions options, List<string> warnings,
+        TerrainMap terrain)
     {
-        var shaftsPerLevel = new int[map.Levels.Count];
-        foreach (var shaft in map.Shafts)
+        var pathsPerLevel = new int[map.Levels.Count];
+        foreach (var path in map.LevelPaths)
         {
-            ++shaftsPerLevel[shaft.UpperLevel];
-            ++shaftsPerLevel[shaft.LowerLevel];
+            ++pathsPerLevel[path.UpperLevel];
+            ++pathsPerLevel[path.LowerLevel];
         }
 
         var levelStats = new List<CaveLevelStats>(map.Levels.Count);
         for (var i = 0; i < map.Levels.Count; ++i)
         {
             var result = levelResults[i];
+            var porosity = EffectivePorosity(levels[i], options);
             var fraction = map.LevelOpenCounts[i] / (double)(map.Width * map.Height);
-            if (fraction < options.Porosity / PorosityWarningFactor
-                || fraction > options.Porosity * PorosityWarningFactor)
+            if (fraction < porosity / PorosityWarningFactor
+                || fraction > porosity * PorosityWarningFactor)
             {
                 warnings.Add(
                     $"level {i + 1} realized {100.0 * fraction:F1}% open against a configured " +
-                    $"porosity of {100.0 * options.Porosity:F1}%; tune caves.porosity or the " +
-                    "water exclusion.");
+                    $"porosity of {100.0 * porosity:F1}%; tune the level's porosity, " +
+                    "caves.porosity, or the water exclusion.");
             }
 
             levelStats.Add(new CaveLevelStats
@@ -232,11 +248,11 @@ public sealed class CaveStage
                 BaseFloorZ = result.Map.BaseFloorZ,
                 OpenCells = map.LevelOpenCounts[i],
                 OpenFraction = fraction,
-                ConfiguredPorosity = options.Porosity,
+                ConfiguredPorosity = porosity,
                 RepairCorridorCells = result.RepairCorridorCells,
                 ComponentsBeforeRepair = result.ComponentsBeforeRepair,
                 ComponentsAfterRepair = result.ComponentsAfterRepair,
-                ShaftCount = shaftsPerLevel[i],
+                PathCount = pathsPerLevel[i],
                 MouthCount = i == 0 ? map.MouthList.Count : 0,
                 EntranceCount = i == 0 ? map.Entrances.Count : 0,
                 EntrancesReachingCavern = i == 0 ? map.Entrances.Count(e => e.ReachesCavern) : 0
@@ -254,8 +270,8 @@ public sealed class CaveStage
     /// <summary>
     ///     Audits the completed cave map against the water-proximity rule: no open cell may
     ///     sit within the audit radius of a river or lake without the required ceiling
-    ///     clearance, no open cell may sit in a shallow column under a lake, and no
-    ///     entrance tube cell may sit within the audit radius of a river or lake.
+    ///     clearance, no open cell may sit in a shallow column under a lake, and no entrance
+    ///     tube or level path cell may sit within the audit radius of a river or lake.
     /// </summary>
     /// <param name="map">Completed cave map.</param>
     /// <param name="terrain">Terrain map.</param>
@@ -288,6 +304,18 @@ public sealed class CaveStage
         foreach (var tube in map.Entrances)
         {
             foreach (var cell in tube.Cells)
+            {
+                if (!nearWater[cell.Y * map.Width + cell.X]) continue;
+                if (terrain.Heights[cell.X, cell.Y] - (cell.FloorZ + cell.Height) < 3)
+                {
+                    ++violations;
+                }
+            }
+        }
+
+        foreach (var path in map.LevelPaths)
+        {
+            foreach (var cell in path.Cells)
             {
                 if (!nearWater[cell.Y * map.Width + cell.X]) continue;
                 if (terrain.Heights[cell.X, cell.Y] - (cell.FloorZ + cell.Height) < 3)

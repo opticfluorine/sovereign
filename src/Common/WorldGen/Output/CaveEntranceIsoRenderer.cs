@@ -74,7 +74,7 @@ public sealed class CaveEntranceIsoRenderer
     private static readonly (byte R, byte G, byte B) TerminusColor = (205, 110, 235);
 
     /// <summary>
-    ///     Other underground air (caverns, shafts) near the tube.
+    ///     Other underground air (caverns, level paths) near the tube.
     /// </summary>
     private static readonly (byte R, byte G, byte B) CaveColor = (52, 128, 176);
 
@@ -113,10 +113,13 @@ public sealed class CaveEntranceIsoRenderer
     /// <param name="margin">Blocks of terrain context around the tube footprint.</param>
     /// <param name="minZ">Lowest world Z to scan (never below this).</param>
     /// <param name="maxZ">Highest world Z to scan for the terrain surface.</param>
+    /// <param name="xray">When true the cavern void is drawn first and the tube over it,
+    /// so a tube that runs inside a cavern's air stays visible; when false all void is
+    /// painted in one back-to-front pass.</param>
     /// <returns>Rendered image.</returns>
     public PreviewImage Render(string stagingDirectory, CaveEntranceTube entrance,
         IReadOnlyDictionary<ulong, string> names, int scale = DefaultScale,
-        int margin = DefaultMargin, int minZ = -64, int maxZ = 64)
+        int margin = DefaultMargin, int minZ = -64, int maxZ = 64, bool xray = false)
     {
         if (entrance.Cells.Count == 0)
         {
@@ -126,7 +129,7 @@ public sealed class CaveEntranceIsoRenderer
         var (minX, maxX, minY, maxY, bottom, top) = ScanBounds(entrance, margin, minZ, maxZ);
         var segments = LoadSegments(stagingDirectory, minX, maxX, minY, maxY, bottom, top);
         return RenderCore((x, y, z) => Lookup(segments, x, y, z), entrance, names, scale,
-            margin, minZ, maxZ, minX, maxX, minY, maxY, bottom, top);
+            margin, minZ, maxZ, minX, maxX, minY, maxY, bottom, top, xray);
     }
 
     /// <summary>
@@ -140,10 +143,11 @@ public sealed class CaveEntranceIsoRenderer
     /// <param name="margin">Blocks of terrain context around the tube footprint.</param>
     /// <param name="minZ">Lowest world Z to scan (never below this).</param>
     /// <param name="maxZ">Highest world Z to scan for the terrain surface.</param>
+    /// <param name="xray">See the staging overload.</param>
     /// <returns>Rendered image.</returns>
     public PreviewImage Render(Func<int, int, int, ulong> blockAt, CaveEntranceTube entrance,
         IReadOnlyDictionary<ulong, string> names, int scale = DefaultScale,
-        int margin = DefaultMargin, int minZ = -64, int maxZ = 64)
+        int margin = DefaultMargin, int minZ = -64, int maxZ = 64, bool xray = false)
     {
         if (entrance.Cells.Count == 0)
         {
@@ -152,7 +156,7 @@ public sealed class CaveEntranceIsoRenderer
 
         var (minX, maxX, minY, maxY, bottom, top) = ScanBounds(entrance, margin, minZ, maxZ);
         return RenderCore(blockAt, entrance, names, scale, margin, minZ, maxZ, minX, maxX, minY,
-            maxY, bottom, top);
+            maxY, bottom, top, xray);
     }
 
     /// <summary>
@@ -176,7 +180,7 @@ public sealed class CaveEntranceIsoRenderer
     private static PreviewImage RenderCore(Func<int, int, int, ulong> blockAt,
         CaveEntranceTube entrance, IReadOnlyDictionary<ulong, string> names, int scale,
         int margin, int minZ, int maxZ, int minX, int maxX, int minY, int maxY, int bottom,
-        int top)
+        int top, bool xray)
     {
         if (scale < 1) throw new ArgumentOutOfRangeException(nameof(scale));
 
@@ -290,7 +294,8 @@ public sealed class CaveEntranceIsoRenderer
 
         // Cave void: the entrance tube plus any other underground air in the window.
         var tubeCells = new HashSet<(int X, int Y, int Z)>();
-        var cubes = new List<(int X, int Y, int Z, (byte R, byte G, byte B) Color)>();
+        var tubeCubes = new List<(int X, int Y, int Z, (byte R, byte G, byte B) Color)>();
+        var cavernCubes = new List<(int X, int Y, int Z, (byte R, byte G, byte B) Color)>();
         for (var i = 0; i < entrance.Cells.Count; ++i)
         {
             var cell = entrance.Cells[i];
@@ -300,7 +305,7 @@ public sealed class CaveEntranceIsoRenderer
             for (var z = cell.FloorZ + 1; z <= cell.FloorZ + cell.Height; ++z)
             {
                 tubeCells.Add((cell.X, cell.Y, z));
-                cubes.Add((cell.X, cell.Y, z, color));
+                tubeCubes.Add((cell.X, cell.Y, z, color));
             }
         }
 
@@ -316,14 +321,15 @@ public sealed class CaveEntranceIsoRenderer
                 {
                     if (blockAt(wx, wy, z) != DecodedSegment.Air) continue;
                     if (tubeCells.Contains((wx, wy, z))) continue;
-                    cubes.Add((wx, wy, z, CaveColor));
+                    cavernCubes.Add((wx, wy, z, CaveColor));
                 }
             }
         }
 
         // Painter order for the cave volume: ascending (x + y + z) is back to front for
         // this projection (larger x + y + z lies nearer the viewer).
-        cubes.Sort((a, b) =>
+        static int BackToFront((int X, int Y, int Z, (byte R, byte G, byte B) Color) a,
+            (int X, int Y, int Z, (byte R, byte G, byte B) Color) b)
         {
             var byDepth = (a.X + a.Y + a.Z).CompareTo(b.X + b.Y + b.Z);
             if (byDepth != 0) return byDepth;
@@ -331,10 +337,11 @@ public sealed class CaveEntranceIsoRenderer
             if (byZ != 0) return byZ;
             var byY = a.Y.CompareTo(b.Y);
             return byY != 0 ? byY : a.X.CompareTo(b.X);
-        });
+        }
 
-        foreach (var (x, y, z, color) in cubes)
+        void DrawCube((int X, int Y, int Z, (byte R, byte G, byte B) Color) cube)
         {
+            var (x, y, z, color) = cube;
             FillQuad(pixels, imageWidth, imageHeight,
                 Project(x, y, z + 1), Project(x + 1, y, z + 1),
                 Project(x + 1, y + 1, z + 1), Project(x, y + 1, z + 1),
@@ -347,6 +354,24 @@ public sealed class CaveEntranceIsoRenderer
                 Project(x, y + 1, z), Project(x + 1, y + 1, z),
                 Project(x + 1, y + 1, z + 1), Project(x, y + 1, z + 1),
                 Shade(color, LeftShade));
+        }
+
+        if (xray)
+        {
+            // X-ray order: cavern void first, the tube over it. A tube that runs through
+            // a cavern's air volume would otherwise be buried behind the cavern's near
+            // wall of void cubes.
+            cavernCubes.Sort(BackToFront);
+            tubeCubes.Sort(BackToFront);
+            foreach (var cube in cavernCubes) DrawCube(cube);
+            foreach (var cube in tubeCubes) DrawCube(cube);
+        }
+        else
+        {
+            var cubes = new List<(int X, int Y, int Z, (byte R, byte G, byte B) Color)>(cavernCubes);
+            cubes.AddRange(tubeCubes);
+            cubes.Sort(BackToFront);
+            foreach (var cube in cubes) DrawCube(cube);
         }
 
         return new PreviewImage { Width = imageWidth, Height = imageHeight, Pixels = pixels };

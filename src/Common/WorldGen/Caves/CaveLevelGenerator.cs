@@ -184,7 +184,8 @@ public sealed class CaveLevelGenerator
         var floorZ = BuildFloorField(level, seed);
         var ceiling = BuildCeilingField(level, seed);
         var worley = BuildWorleyField(seed);
-        var open = BuildOpenMask(worley, CalibrateThreshold(worley, options.Porosity));
+        var porosity = level.Porosity ?? options.Porosity;
+        var open = BuildOpenMask(worley, CalibrateThreshold(worley, porosity));
         var excluded = BuildWaterExclusion(floorZ, ceiling, terrain);
         for (var y = 0; y < height; ++y)
         {
@@ -196,11 +197,17 @@ public sealed class CaveLevelGenerator
 
         var (componentsBefore, labels) = LabelComponents(open);
 
-        var openCount = CountOpen(open);
-        var budget = (int)(openCount * MaxRepairBudgetFraction);
-        var (repairCells, componentsAfter, budgetExceeded) =
-            RepairConnectivity(open, floorZ, excluded, labels, componentsBefore,
-                options.MinTunnelWidth, level.FloorZ, budget);
+        var repairCells = 0;
+        var componentsAfter = componentsBefore;
+        var budgetExceeded = false;
+        if (level.RepairConnectivity)
+        {
+            var openCount = CountOpen(open);
+            var budget = (int)(openCount * MaxRepairBudgetFraction);
+            (repairCells, componentsAfter, budgetExceeded) =
+                RepairConnectivity(open, floorZ, excluded, labels, componentsBefore,
+                    options.MinTunnelWidth, level.FloorZ, budget);
+        }
 
         return new CaveLevelResult
         {

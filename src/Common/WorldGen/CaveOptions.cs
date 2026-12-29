@@ -43,9 +43,11 @@ public sealed class CaveOptions
     public const int DefaultMouthMinLandDistance = 16;
 
     /// <summary>
-    ///     Number of vertical shafts to generate between each adjacent pair of cave levels.
+    ///     Number of wandering paths to generate between each adjacent pair of cave levels.
+    ///     Each path is a meandering tunnel walked down from an open cell of the upper level,
+    ///     ending in an open cell of the lower level or blind.
     /// </summary>
-    public int ShaftsPerLevelPair { get; set; }
+    public int PathsPerLevelPair { get; set; }
 
     /// <summary>
     ///     Number of surface cave mouths to generate.

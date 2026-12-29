@@ -262,7 +262,7 @@ public sealed class WorldGenPlanJobRunner
                     HeadingY = e.HeadingY,
                     ReachesCavern = e.ReachesCavern,
                     EndFloorZ = e.EndFloorZ,
-                    Cells = e.Cells.Select(c => new StagedCaveEntranceCell
+                    Cells = e.Cells.Select(c => new StagedCaveTubeCell
                     {
                         X = c.X,
                         Y = c.Y,
@@ -380,13 +380,13 @@ public sealed class WorldGenPlanJobRunner
         public int EndFloorZ { get; init; }
 
         /// <summary>Carved cells of the tube in walk order.</summary>
-        public IReadOnlyList<StagedCaveEntranceCell> Cells { get; init; } = new List<StagedCaveEntranceCell>();
+        public IReadOnlyList<StagedCaveTubeCell> Cells { get; init; } = new List<StagedCaveTubeCell>();
     }
 
     /// <summary>
     ///     One staged cave entrance tube cell.
     /// </summary>
-    private sealed class StagedCaveEntranceCell
+    private sealed class StagedCaveTubeCell
     {
         /// <summary>X coordinate of the column.</summary>
         public int X { get; init; }

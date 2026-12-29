@@ -13,15 +13,15 @@
   ],
   "caveLevels": [
     { "floorZ": -16, "headroom": 2 },
-    { "floorZ": -32, "headroom": 2 },
-    { "floorZ": -48, "headroom": 2 }
+    { "floorZ": -32, "headroom": 2, "porosity": 0.184, "repairConnectivity": false },
+    { "floorZ": -48, "headroom": 2, "porosity": 0.178, "repairConnectivity": false }
   ],
   "rivers": {
     "maxCount": 200,
     "minLength": 64
   },
   "caves": {
-    "shaftsPerLevelPair": 3,
+    "pathsPerLevelPair": 3,
     "surfaceMouths": 2,
     "porosity": 0.28,
     "maxMouthDepthZ": 48

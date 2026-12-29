@@ -80,7 +80,7 @@ public static class Program
                                          [--z MIN,MAX] [--scale PX] [--time US]
                                          [--flip-y] [--client-data DIR] [--seed-sql PATH]
                                          [--out FILE]
-              StandaloneWorldGen entrance --staging DIR [--entrance N]
+              StandaloneWorldGen entrance --staging DIR [--entrance N] [--xray]
                                          [--scale PX] [--margin N] [--z MIN,MAX]
                                          [--out FILE]
 
@@ -111,7 +111,8 @@ public static class Program
                      down the entrance tube to the cavern it reaches, as an isometric
                      cutaway: the terrain surface dimmed as a heightfield, the carved
                      void bright on top (mouth green, tube amber, tube end purple,
-                     other cave void blue). --entrance is the 1-based entrance index
+                     other cave void blue). --entrance is the 1-based entrance index;
+                     --xray draws the tube over the cavern void so it stays visible
                      (default 1); --scale is output pixels per block edge (default 6);
                      --margin is blocks of terrain context around the tube footprint
                      (default 12). Reads the caveEntrances recorded in plan.json.
@@ -371,8 +372,9 @@ public static class Program
             : CaveEntranceIsoRenderer.DefaultMargin;
         var names = LoadNames(staging);
 
+        var xray = options.ContainsKey("xray");
         var renderer = new CaveEntranceIsoRenderer();
-        var view = renderer.Render(staging, entrance, names, scale, margin, minZ, maxZ);
+        var view = renderer.Render(staging, entrance, names, scale, margin, minZ, maxZ, xray);
 
         var path = options.TryGetValue("out", out var outArg)
             ? Path.GetFullPath(outArg)
@@ -386,7 +388,7 @@ public static class Program
             $"({view.Width}x{view.Height}, {scale} px/block)");
         Console.WriteLine(
             "legend: green = mouth cell, amber = tube interior, purple = tube end, " +
-            "blue = cave void (caverns, shafts), dim colors = terrain surface");
+            "blue = cave void (caverns, level paths), dim colors = terrain surface");
         return 0;
     }
 
@@ -415,13 +417,13 @@ public static class Program
         var entrances = new List<CaveEntranceTube>();
         foreach (var entry in list.EnumerateArray())
         {
-            var cells = new List<CaveEntranceCell>();
+            var cells = new List<CaveTubeCell>();
             if (TryGetProperty(entry, "cells", out var cellList)
                 && cellList.ValueKind == JsonValueKind.Array)
             {
                 foreach (var cell in cellList.EnumerateArray())
                 {
-                    cells.Add(new CaveEntranceCell
+                    cells.Add(new CaveTubeCell
                     {
                         X = IntOf(cell, "x"),
                         Y = IntOf(cell, "y"),

@@ -85,35 +85,15 @@ public sealed class CaveEntranceBuilder
     private const int MaxPlaneRunSteps = 32;
 
     /// <summary>
-    ///     Wavelength in cells of the ceiling-height profile along the tube's arc.
+    ///     Neighborhood radius in cells the plane run scores when seeking porous rock.
     /// </summary>
-    private const float CeilingWavelength = 12f;
-
-    /// <summary>
-    ///     Octaves of the ceiling-height profile.
-    /// </summary>
-    private const int CeilingOctaves = 2;
-
-    /// <summary>
-    ///     Probability that a step keeps the current heading rather than turning.
-    /// </summary>
-    private const int StraightStepsOutOf16 = 11;
-
-    /// <summary>
-    ///     Maximum heading change per step, in 45-degree increments.
-    /// </summary>
-    private const int MaxTurnEighths = 1;
+    private const int EntranceSeekRadius = 6;
 
     /// <summary>
     ///     Bank exclusion radius in cells around rivers, lakes, banks, and ocean, matching
     ///     <see cref="CaveLevelGenerator" />'s water exclusion.
     /// </summary>
     private const int WaterBankRadius = 4;
-
-    /// <summary>
-    ///     Radius in cells of the blind-end pocket.
-    /// </summary>
-    private const int PocketRadius = 1;
 
     /// <summary>
     ///     Roof thickness in blocks the tube reaches at depth: every interior stretch
@@ -127,19 +107,6 @@ public sealed class CaveEntranceBuilder
     ///     <see cref="RoofMinBlocks" />.
     /// </summary>
     private const int RoofRampCells = 4;
-
-    /// <summary>
-    ///     Neighborhood radius in cells the plane run scores when seeking porous rock.
-    /// </summary>
-    private const int SeekRadius = 6;
-
-    /// <summary>
-    ///     Eight compass headings in clockwise order, starting east.
-    /// </summary>
-    private static readonly (int Dx, int Dy)[] Headings =
-    {
-        (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)
-    };
 
     /// <summary>
     ///     Builds the entrance tubes for the shallowest cave level.
@@ -172,7 +139,7 @@ public sealed class CaveEntranceBuilder
         {
             if (tubes.Count >= options.SurfaceEntrances) break;
             if (FaceDirection(terrain, x, y) is not { } heading) continue;
-            var (faceDx, faceDy) = Headings[heading];
+            var (faceDx, faceDy) = CaveTubeWalk.Headings[heading];
             if (!SiteClear(terrain, biomes, options, x, y, faceDx, faceDy)) continue;
             if (placed.Any(p => Math.Max(Math.Abs(p.X - x), Math.Abs(p.Y - y)) < MinEntranceSpacing))
             {
@@ -247,7 +214,7 @@ public sealed class CaveEntranceBuilder
         var faceHeading = heading;
         var surfaceZ = terrain.Heights[x, y];
         var floorZ = surfaceZ - EntranceFloorDepth;
-        var cells = new List<CaveEntranceCell>();
+        var cells = new List<CaveTubeCell>();
         var visited = new HashSet<(int X, int Y)> { (x, y) };
         var rng = seed;
         var reaches = false;
@@ -266,9 +233,9 @@ public sealed class CaveEntranceBuilder
             var roofBlocks = Math.Min(RoofMinBlocks, step / RoofRampCells);
             var maxCeiling = surfaceHere - roofBlocks - floorZ;
             if (maxCeiling < CaveEntranceTube.MinHeight) break;
-            var height = Math.Clamp(CeilingHeight(noise, step),
+            var height = Math.Clamp(CaveTubeWalk.CeilingHeight(noise, step),
                 CaveEntranceTube.MinHeight, Math.Min(maxCeiling, CaveEntranceTube.MaxHeight));
-            cells.Add(new CaveEntranceCell { X = cx, Y = cy, FloorZ = floorZ, Height = height });
+            cells.Add(new CaveTubeCell { X = cx, Y = cy, FloorZ = floorZ, Height = height });
 
             if (floorZ <= terminalFloor) break;
 
@@ -277,15 +244,15 @@ public sealed class CaveEntranceBuilder
             // tube means the ceiling fits at MinHeight under the roof gradient, and the
             // floor falls at most one block to get there.
             var nextRoof = Math.Min(RoofMinBlocks, (step + 1) / RoofRampCells);
-            var pickStraight = (int)(SeedDerivation.Next(ref rng) % 16) < StraightStepsOutOf16;
+            var pickStraight = (int)(SeedDerivation.Next(ref rng) % 16) < CaveTubeWalk.StraightStepsOutOf16;
             var bestTurn = 0;
             var bestDrop = 0;
             var found = false;
-            foreach (var turn in TurnOrder(pickStraight, ref rng))
+            foreach (var turn in CaveTubeWalk.TurnOrder(pickStraight, ref rng))
             {
-                var candidate = (heading + turn + Headings.Length) % Headings.Length;
-                var tx = cx + Headings[candidate].Dx;
-                var ty = cy + Headings[candidate].Dy;
+                var candidate = (heading + turn + CaveTubeWalk.Headings.Length) % CaveTubeWalk.Headings.Length;
+                var tx = cx + CaveTubeWalk.Headings[candidate].Dx;
+                var ty = cy + CaveTubeWalk.Headings[candidate].Dy;
                 if (tx < 1 || ty < 1 || tx >= terrain.Width - 1 || ty >= terrain.Height - 1) continue;
                 if (!waterClear[tx, ty] || level.WaterExcluded[tx, ty]) continue;
                 if (visited.Contains((tx, ty))) continue;
@@ -309,8 +276,8 @@ public sealed class CaveEntranceBuilder
                     % (ulong)(MaxDescentRun - MinDescentRun + 1));
             }
 
-            heading = (heading + bestTurn + Headings.Length) % Headings.Length;
-            var (dx, dy) = Headings[heading];
+            heading = (heading + bestTurn + CaveTubeWalk.Headings.Length) % CaveTubeWalk.Headings.Length;
+            var (dx, dy) = CaveTubeWalk.Headings[heading];
             var (nx, ny) = (cx + dx, cy + dy);
 
             visited.Add((nx, ny));
@@ -333,15 +300,15 @@ public sealed class CaveEntranceBuilder
         {
             for (var step = 0; step < MaxPlaneRunSteps; ++step)
             {
-                heading = SeekHeading(heading, cx, cy, visited, level, ref rng);
+                heading = CaveTubeWalk.SeekHeading(heading, cx, cy, visited, level, EntranceSeekRadius, ref rng);
 
-                var (dx, dy) = Headings[heading];
+                var (dx, dy) = CaveTubeWalk.Headings[heading];
                 var (nx, ny) = (cx + dx, cy + dy);
                 if (nx < 1 || ny < 1 || nx >= terrain.Width - 1 || ny >= terrain.Height - 1) break;
                 if (!waterClear[nx, ny] || level.WaterExcluded[nx, ny]) break;
                 if (terrain.Heights[nx, ny] - CaveEntranceTube.MaxHeight - 1 < floorZ) break;
 
-                cells.Add(new CaveEntranceCell
+                cells.Add(new CaveTubeCell
                 {
                     X = nx,
                     Y = ny,
@@ -383,7 +350,7 @@ public sealed class CaveEntranceBuilder
             // floor to the cavern's local floor (down, never up), merging the tunnel
             // floor into the cavern floor. Cells far above the cavern band are left
             // alone: the tube there is a separate passage over the room.
-            cells[i] = new CaveEntranceCell
+            cells[i] = new CaveTubeCell
             {
                 X = c.X,
                 Y = c.Y,
@@ -394,7 +361,7 @@ public sealed class CaveEntranceBuilder
 
         if (!reaches && cells.Count > 0)
         {
-            CarvePocket(cells);
+            CaveTubeWalk.CarvePocket(cells);
         }
 
         return new CaveEntranceTube
@@ -402,122 +369,11 @@ public sealed class CaveEntranceBuilder
             EntranceX = x,
             EntranceY = y,
             SurfaceZ = surfaceZ,
-            HeadingX = Headings[faceHeading].Dx,
-            HeadingY = Headings[faceHeading].Dy,
+            HeadingX = CaveTubeWalk.Headings[faceHeading].Dx,
+            HeadingY = CaveTubeWalk.Headings[faceHeading].Dy,
             Cells = cells,
             ReachesCavern = reaches
         };
-    }
-
-    /// <summary>
-    ///     Draws the candidate turn order for one step: the seeded straight bias decides
-    ///     whether straight comes first; the two side turns follow in seeded order. The
-    ///     descent takes the first candidate that passes its own fit rules.
-    /// </summary>
-    /// <param name="pickStraight">Whether the straight candidate is tried first.</param>
-    /// <param name="rng">Turn stream state.</param>
-    /// <returns>Turn offsets in candidate order, always {0, -1, 1} as a set.</returns>
-    private static IEnumerable<int> TurnOrder(bool pickStraight, ref ulong rng)
-    {
-        var firstSide = (int)(SeedDerivation.Next(ref rng) % 2) == 0 ? -1 : 1;
-        var secondSide = -firstSide;
-        return pickStraight
-            ? new[] { 0, firstSide, secondSide }
-            : new[] { firstSide, 0, secondSide };
-    }
-
-    /// <summary>
-    ///     Chooses the plane-run heading: among the turn candidates whose next cell is
-    ///     unvisited, the one with the most open cells within <see cref="SeekRadius" />
-    ///     of its target, ties broken by the seeded stream. Candidates whose target is
-    ///     water-excluded are dropped; when all candidates are blocked, the current
-    ///     heading stands and the caller's own break rules end the walk.
-    /// </summary>
-    /// <param name="heading">Current heading index.</param>
-    /// <param name="cx">Current cell X coordinate.</param>
-    /// <param name="cy">Current cell Y coordinate.</param>
-    /// <param name="visited">Cells the walk has already carved.</param>
-    /// <param name="level">Shallowest level's carved map.</param>
-    /// <param name="rng">Tie-break stream state.</param>
-    /// <returns>The chosen heading index.</returns>
-    private static int SeekHeading(int heading, int cx, int cy,
-        HashSet<(int X, int Y)> visited, CaveLevelMap level, ref ulong rng)
-    {
-        var best = heading;
-        var bestScore = -1;
-        foreach (var turn in new[] { 0, -1, 1 })
-        {
-            var candidate = (heading + turn + Headings.Length) % Headings.Length;
-            var nx = cx + Headings[candidate].Dx;
-            var ny = cy + Headings[candidate].Dy;
-            if (visited.Contains((nx, ny)) || level.WaterExcluded[nx, ny]) continue;
-
-            var score = 0;
-            for (var dy = -SeekRadius; dy <= SeekRadius; ++dy)
-            {
-                for (var dx = -SeekRadius; dx <= SeekRadius; ++dx)
-                {
-                    var sx = nx + dx;
-                    var sy = ny + dy;
-                    if (sx < 0 || sy < 0 || sx >= level.Width || sy >= level.Height) continue;
-                    if (level.Open[sx, sy]) ++score;
-                }
-            }
-
-            // Strictly better wins; a tie takes the seeded coin so near-equal scores do
-            // not lock the walk into one compass direction across many tubes.
-            if (score > bestScore
-                || score == bestScore && (int)(SeedDerivation.Next(ref rng) % 2) == 0)
-            {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-
-        return best;
-    }
-
-    /// <summary>
-    ///     Extends a blind tube with a small pocket: extra cells beside the end cell at
-    ///     the end floor, each with the maximum ceiling, so the tube ends in a room.
-    /// </summary>
-    /// <param name="cells">Tube cells, appended in place.</param>
-    private static void CarvePocket(List<CaveEntranceCell> cells)
-    {
-        var (ex, ey, ez) = (cells[^1].X, cells[^1].Y, cells[^1].FloorZ);
-        var radius = PocketRadius;
-        for (var dy = -radius; dy <= radius; ++dy)
-        {
-            for (var dx = -radius; dx <= radius; ++dx)
-            {
-                if (dx == 0 && dy == 0) continue;
-                if (Math.Abs(dx) + Math.Abs(dy) > radius) continue;
-                if (cells.Any(c => c.X == ex + dx && c.Y == ey + dy)) continue;
-                cells.Add(new CaveEntranceCell
-                {
-                    X = ex + dx,
-                    Y = ey + dy,
-                    FloorZ = ez,
-                    Height = CaveEntranceTube.MaxHeight
-                });
-            }
-        }
-    }
-
-    /// <summary>
-    ///     Samples the ceiling height at a step along the tube: a one-dimensional fBm over
-    ///     the arc length, mapped onto [2, 4] and rounded so the height changes in whole
-    ///     blocks with smooth runs rather than per-cell jitter.
-    /// </summary>
-    /// <param name="noise">Ceiling-profile noise.</param>
-    /// <param name="step">Step index along the tube.</param>
-    /// <returns>Air height in blocks.</returns>
-    private static int CeilingHeight(SeededNoise noise, int step)
-    {
-        var n = noise.Fbm(step, 0f, CeilingWavelength, CeilingOctaves);
-        var t = Math.Clamp(n * 0.5f + 0.5f, 0f, 1f);
-        return CaveEntranceTube.MinHeight
-               + (int)MathF.Round(t * (CaveEntranceTube.MaxHeight - CaveEntranceTube.MinHeight));
     }
 
     /// <summary>

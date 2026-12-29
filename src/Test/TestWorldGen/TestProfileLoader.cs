@@ -193,7 +193,7 @@ public class TestProfileLoader
         Assert.Equal(0.4, caves!.Porosity);
         Assert.Equal(CaveOptions.DefaultMinTunnelWidth, caves.MinTunnelWidth);
         Assert.Equal(CaveOptions.DefaultMouthMinLandDistance, caves.MouthMinLandDistance);
-        Assert.Equal(0, caves.ShaftsPerLevelPair);
+        Assert.Equal(0, caves.PathsPerLevelPair);
         Assert.Equal(0, caves.SurfaceMouths);
     }
 

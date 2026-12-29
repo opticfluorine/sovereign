@@ -84,13 +84,13 @@ public class TestCaveStage
     }
 
     [Fact]
-    public void Apply_ReportsPerLevelStatsAndConsistentShafts()
+    public void Apply_ReportsPerLevelStatsAndConsistentLevelPaths()
     {
         var terrain = DryTerrain();
         var profile = ThreeLevelProfile();
         profile.Caves = new CaveOptions
         {
-            ShaftsPerLevelPair = 2,
+            PathsPerLevelPair = 2,
             SurfaceMouths = 0,
             Porosity = 0.34
         };
@@ -106,18 +106,58 @@ public class TestCaveStage
             Assert.Equal(0, result.Stats.Levels[i].MouthCount);
         }
 
-        // Shaft counts in the stat block agree with the placed shafts, and every shaft
-        // joins adjacent levels.
+        // Path counts in the stat block agree with the placed paths, and every path joins
+        // adjacent levels, starting from an open cell of its upper level's floor.
         var attached = 0;
-        foreach (var shaft in result.Map.Shafts)
+        foreach (var path in result.Map.LevelPaths)
         {
-            Assert.Equal(shaft.UpperLevel + 1, shaft.LowerLevel);
+            Assert.Equal(path.UpperLevel + 1, path.LowerLevel);
             ++attached;
-            Assert.Equal(shaft.LowerFloorZ + 1, shaft.Columns.Min(c => c.StepZs.Min()));
-            Assert.Equal(shaft.UpperFloorZ, shaft.Columns.Max(c => c.StepZs.Max()));
+            Assert.NotEmpty(path.Cells);
+            Assert.Equal(result.Map.Levels[path.UpperLevel].FloorZ[path.StartX, path.StartY],
+                path.StartFloorZ);
+            Assert.Equal(path.StartX, path.Cells[0].X);
+            Assert.Equal(path.StartY, path.Cells[0].Y);
         }
 
-        Assert.Equal(2 * attached, result.Stats.Levels.Sum(l => l.ShaftCount));
+        Assert.Equal(2 * attached, result.Stats.Levels.Sum(l => l.PathCount));
+    }
+
+    [Fact]
+    public void Apply_LevelWithoutConnectivityRepair_StaysFragmented()
+    {
+        var terrain = DryTerrain();
+        var profile = ThreeLevelProfile();
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 0, SurfaceMouths = 0, Porosity = 0.34 };
+        profile.CaveLevels![1].RepairConnectivity = false;
+
+        var result = new CaveStage().Apply(profile, terrain, null, 777UL);
+
+        var levelStats = result.Stats.Levels;
+        Assert.Equal(levelStats[1].ComponentsBeforeRepair, levelStats[1].ComponentsAfterRepair);
+        Assert.Equal(0, levelStats[1].RepairCorridorCells);
+        Assert.True(levelStats[0].RepairCorridorCells > 0
+                    || levelStats[0].ComponentsBeforeRepair == 1,
+            "Levels with repair enabled should still merge their components.");
+    }
+
+    [Fact]
+    public void Apply_LevelPorosityOverride_OverridesTheGlobalPorosity()
+    {
+        var terrain = DryTerrain();
+        var profile = ThreeLevelProfile();
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 0, SurfaceMouths = 0, Porosity = 0.34 };
+        profile.CaveLevels![1].Porosity = 0.15;
+        profile.CaveLevels[1].RepairConnectivity = false;
+
+        var result = new CaveStage().Apply(profile, terrain, null, 777UL);
+
+        var levelStats = result.Stats.Levels;
+        Assert.Equal(0.34, levelStats[0].ConfiguredPorosity, 3);
+        Assert.Equal(0.15, levelStats[1].ConfiguredPorosity, 3);
+        Assert.Equal(0.34, levelStats[2].ConfiguredPorosity, 3);
+        Assert.InRange(levelStats[1].OpenFraction, 0.12, 0.18);
+        Assert.InRange(levelStats[0].OpenFraction, 0.27, 0.41);
     }
 
     /// <summary>

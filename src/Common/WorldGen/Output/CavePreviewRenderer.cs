@@ -23,8 +23,8 @@ namespace Sovereign.WorldGen.Output;
 /// <summary>
 ///     Renders top-down preview images of a cave system, one per cave level. Open cells
 ///     are dark gray, floor-shaded, with corridors and chambers distinguished through the
-///     Worley distance; shafts are circle markers colored by level pair; mouths are red
-///     rings on the shallowest level's image; the water-exclusion zone is shaded faint
+///     Worley distance; level paths are one-pixel trails colored by level pair; mouths are
+///     red rings on the shallowest level's image; the water-exclusion zone is shaded faint
 ///     blue. The previews are diagnostic images, not art.
 /// </summary>
 public sealed class CavePreviewRenderer
@@ -33,11 +33,6 @@ public sealed class CavePreviewRenderer
     ///     Maximum preview dimension in pixels supported by the renderer.
     /// </summary>
     private const int MaxPreviewDimension = PreviewOptions.MaxMaxDimension;
-
-    /// <summary>
-    ///     Radius in pixels of the shaft circle markers, scaled with the image.
-    /// </summary>
-    private const int ShaftMarkerRadius = 3;
 
     /// <summary>
     ///     Radius in pixels of the mouth ring markers, scaled with the image.
@@ -165,7 +160,8 @@ public sealed class CavePreviewRenderer
     }
 
     /// <summary>
-    ///     Draws the shaft circle markers and mouth rings on a rendered level image.
+    ///     Draws the level path trails, mouth rings, and entrance trails on a rendered level
+    ///     image.
     /// </summary>
     /// <param name="caves">Carved cave map.</param>
     /// <param name="level">Level index.</param>
@@ -176,15 +172,15 @@ public sealed class CavePreviewRenderer
     private static void DrawMarkers(CaveMap caves, int level, byte[] pixels, int width,
         int height, int factor)
     {
-        var pairIndex = 0;
-        foreach (var shaft in caves.Shafts)
+        foreach (var path in caves.LevelPaths)
         {
-            if (shaft.UpperLevel != level && shaft.LowerLevel != level) continue;
+            if (path.UpperLevel != level && path.LowerLevel != level) continue;
 
-            DrawCircle(pixels, width, height,
-                shaft.CenterX / factor, shaft.CenterY / factor, ShaftMarkerRadius,
-                PairColors[pairIndex % PairColors.Length]);
-            ++pairIndex;
+            var color = PairColors[path.UpperLevel % PairColors.Length];
+            foreach (var cell in path.Cells)
+            {
+                DrawCircle(pixels, width, height, cell.X / factor, cell.Y / factor, 0, color);
+            }
         }
 
         if (level != 0) return;

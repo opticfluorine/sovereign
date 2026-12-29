@@ -1071,7 +1071,7 @@ public class TestWorldGenPipeline
     public void Plan_WithCaveLevels_ProducesCaveMapAndCavePreviews()
     {
         var profile = TestProfiles.CreateSmall128();
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 2, SurfaceMouths = 2 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 2, SurfaceMouths = 2 };
         var path = TempPreviewPath("caves");
         WorldGenPlan? plan = null;
 
@@ -1111,7 +1111,7 @@ public class TestWorldGenPipeline
     public void Plan_WithCaves_IsDeterministic()
     {
         var profile = TestProfiles.CreateSmall128Biomes();
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 2, SurfaceMouths = 1 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 2, SurfaceMouths = 1 };
         var firstPath = TempPreviewPath("cavedet1");
         var secondPath = TempPreviewPath("cavedet2");
 

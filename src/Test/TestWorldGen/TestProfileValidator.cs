@@ -253,10 +253,21 @@ public class TestProfileValidator
     }
 
     [Fact]
+    public void Validate_CaveLevelPorosityOutOfRange_IsError()
+    {
+        var profile = TestProfiles.CreateValid();
+        profile.CaveLevels![2].Porosity = 0.05;
+        AssertHasError(validator.Validate(profile), "porosity");
+
+        profile.CaveLevels[2].Porosity = 0.9;
+        AssertHasError(validator.Validate(profile), "porosity");
+    }
+
+    [Fact]
     public void Validate_CaveCountOutOfRange_IsError()
     {
         var profile = TestProfiles.CreateValid();
-        profile.Caves!.ShaftsPerLevelPair = 65;
+        profile.Caves!.PathsPerLevelPair = 65;
         profile.Caves.SurfaceMouths = -1;
 
         var issues = validator.Validate(profile);
@@ -269,7 +280,7 @@ public class TestProfileValidator
     {
         var profile = TestProfiles.CreateValid();
         profile.CaveLevels = new List<CaveLevel>();
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 1, SurfaceMouths = 0 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 1, SurfaceMouths = 0 };
 
         AssertHasError(validator.Validate(profile), "caveLevels");
     }
@@ -279,7 +290,7 @@ public class TestProfileValidator
     {
         var profile = TestProfiles.CreateValid();
         profile.CaveLevels = null;
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 0, SurfaceMouths = 0 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 0, SurfaceMouths = 0 };
 
         Assert.Empty(validator.Validate(profile));
     }
@@ -290,7 +301,7 @@ public class TestProfileValidator
         var profile = TestProfiles.CreateValid();
         profile.Caves = new CaveOptions
         {
-            ShaftsPerLevelPair = 0,
+            PathsPerLevelPair = 0,
             SurfaceMouths = 0,
             Porosity = 0.5
         };
