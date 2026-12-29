@@ -49,8 +49,8 @@ internal static class TestProfiles
             CaveLevels = new List<CaveLevel>
             {
                 new() { FloorZ = -16, Headroom = 2 },
-                new() { FloorZ = -32, Headroom = 2, Porosity = 0.184, RepairConnectivity = false },
-                new() { FloorZ = -48, Headroom = 2, Porosity = 0.178, RepairConnectivity = false }
+                new() { FloorZ = -36, Headroom = 2, Porosity = 0.184, RepairConnectivity = false },
+                new() { FloorZ = -56, Headroom = 2, Porosity = 0.178, RepairConnectivity = false }
             },
             Rivers = new RiverOptions { MaxCount = 40, MinLength = 64 },
             Caves = new CaveOptions { PathsPerLevelPair = 3, SurfaceMouths = 2 }

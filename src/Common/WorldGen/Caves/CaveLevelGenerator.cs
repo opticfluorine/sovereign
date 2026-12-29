@@ -61,28 +61,63 @@ public sealed class CaveLevelResult
 }
 
 /// <summary>
-///     Generates one cave level: a cavern-scale fBm floor field, a cavern-scale fBm
-///     ceiling field (2..10 blocks above the floor), a fractal Worley porosity mask, the
-///     water-proximity exclusion, and union-find connectivity repair. Floors vary at most
-///     two blocks from the base and never step more than one between adjacent open cells,
-///     so no rapid vertical oscillation is possible by construction.
+///     Generates one cave level: a two-scale fBm floor field (local swells plus a broad
+///     drift, so caverns of one level sit at different heights within the level's
+///     deviation band), a cavern-scale fBm ceiling field (2..10 blocks above the floor), a
+///     fractal Worley porosity mask, the water-proximity exclusion, and union-find
+///     connectivity repair. Floors vary at most MaxFloorDeviation blocks from the base and
+///     never step more than one between adjacent cells, so no rapid vertical oscillation
+///     is possible by construction.
 /// </summary>
 public sealed class CaveLevelGenerator
 {
     /// <summary>
-    ///     Wavelength of the base octave of the floor field, in blocks.
+    ///     Wavelength of the base octave of the local floor swell field, in blocks.
     /// </summary>
     private const float FloorFieldWavelength = 48f;
 
     /// <summary>
-    ///     Octave count of the floor field fBm.
+    ///     Octave count of the local floor swell fBm.
     /// </summary>
     private const int FloorFieldOctaves = 2;
 
     /// <summary>
-    ///     Maximum floor deviation from the base floor Z, in blocks.
+    ///     Wavelength of the base octave of the broad floor drift field, in blocks. Longer
+    ///     than the swell by three-and-a-bit times: regions of the level drift up or down
+    ///     as a whole, so a cavern's floor depends on where it sits and not only on the
+    ///     level's base Z.
     /// </summary>
-    public const int MaxFloorDeviation = 2;
+    private const float FloorDriftWavelength = 160f;
+
+    /// <summary>
+    ///     Octave count of the broad floor drift fBm.
+    /// </summary>
+    private const int FloorDriftOctaves = 2;
+
+    /// <summary>
+    ///     Amplitude of the local swell term, in blocks. Small on purpose: the broad drift
+    ///     decides where a cavern sits and the swell only ripples the floor inside it.
+    /// </summary>
+    private const int FloorSwellAmplitude = 1;
+
+    /// <summary>
+    ///     Amplitude of the broad drift term, in blocks. With the swell, sums to
+    ///     MaxFloorDeviation.
+    /// </summary>
+    private const int FloorDriftAmplitude = MaxFloorDeviation - FloorSwellAmplitude;
+
+    /// <summary>
+    ///     Contrast applied to the summed floor noise before rounding: stretches the realized
+    ///     histogram so the deviation range is used rather than clustering near the base.
+    /// </summary>
+    private const float FloorFieldContrast = 1.4f;
+
+    /// <summary>
+    ///     Maximum floor deviation from the base floor Z, in blocks. Adjacent levels must be
+    ///     spaced by more than twice this plus MaxCarveHeight (ProfileValidator enforces it),
+    ///     so the three strata stay separated by rock even in the worst case.
+    /// </summary>
+    public const int MaxFloorDeviation = 4;
 
     /// <summary>
     ///     Wavelength of the base octave of the ceiling-height field, in blocks.
@@ -232,28 +267,70 @@ public sealed class CaveLevelGenerator
     }
 
     /// <summary>
-    ///     Builds the floor field: base floor Z plus a cavern-scale fBm offset clamped to
-    ///     MaxFloorDeviation blocks — gentle swells and dips at cavern scale rather than
-    ///     one map-wide tilt.
+    ///     Builds the floor field: base floor Z plus the sum of a local swell fBm and a broad
+    ///     drift fBm, stretched by the field contrast and clamped to MaxFloorDeviation
+    ///     blocks. The swell gives cavern-scale dips and rises; the drift moves whole regions
+    ///     of the level up or down, so caverns of one stratum do not all share a floor Z. A
+    ///     slope-clamping pass then guarantees no cell differs by more than one block from
+    ///     any 4-neighbor.
     /// </summary>
     /// <param name="level">Level configuration.</param>
     /// <param name="seed">Level sub-seed.</param>
     /// <returns>Floor Z per cell.</returns>
     private int[,] BuildFloorField(CaveLevel level, ulong seed)
     {
-        var noise = new SeededNoise(SeedDerivation.DeriveSubSeed(seed, "FloorField"));
+        var swellNoise = new SeededNoise(SeedDerivation.DeriveSubSeed(seed, "FloorField"));
+        var driftNoise = new SeededNoise(SeedDerivation.DeriveSubSeed(seed, "FloorDrift"));
         var floorZ = new int[width, height];
         Parallel.For(0, height, y =>
         {
             for (var x = 0; x < width; ++x)
             {
-                var lowFreq = Math.Clamp(
-                    noise.Fbm(x, y, FloorFieldWavelength, FloorFieldOctaves), -1f, 1f);
-                floorZ[x, y] = level.FloorZ + (int)MathF.Round(MaxFloorDeviation * lowFreq);
+                var swell = Math.Clamp(
+                    swellNoise.Fbm(x, y, FloorFieldWavelength, FloorFieldOctaves), -1f, 1f);
+                var drift = Math.Clamp(
+                    driftNoise.Fbm(x, y, FloorDriftWavelength, FloorDriftOctaves), -1f, 1f);
+                var offset = FloorFieldContrast
+                             * (FloorSwellAmplitude * swell + FloorDriftAmplitude * drift);
+                floorZ[x, y] = level.FloorZ + (int)MathF.Round(
+                    Math.Clamp(offset, -MaxFloorDeviation, MaxFloorDeviation));
             }
         });
 
+        ClampFloorSteps(floorZ);
         return floorZ;
+    }
+
+    /// <summary>
+    ///     Enforces the one-block floor step rule over the whole field: no cell may lie more
+    ///     than one block above any 4-neighbor. Two raster sweeps compute the Manhattan
+    ///     Lipschitz envelope, lowering the rare cells that stand more than one block above a
+    ///     neighbor; it never raises a cell.
+    /// </summary>
+    /// <param name="floorZ">Floor field, lowered in place.</param>
+    private void ClampFloorSteps(int[,] floorZ)
+    {
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                var value = floorZ[x, y];
+                if (x > 0) value = Math.Min(value, floorZ[x - 1, y] + 1);
+                if (y > 0) value = Math.Min(value, floorZ[x, y - 1] + 1);
+                floorZ[x, y] = value;
+            }
+        }
+
+        for (var y = height - 1; y >= 0; --y)
+        {
+            for (var x = width - 1; x >= 0; --x)
+            {
+                var value = floorZ[x, y];
+                if (x < width - 1) value = Math.Min(value, floorZ[x + 1, y] + 1);
+                if (y < height - 1) value = Math.Min(value, floorZ[x, y + 1] + 1);
+                floorZ[x, y] = value;
+            }
+        }
     }
 
     /// <summary>

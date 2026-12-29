@@ -220,11 +220,12 @@ public sealed class CaveEntranceBuilder
         var reaches = false;
         var (cx, cy) = (x, y);
         var run = MinDescentRun + (int)(SeedDerivation.Next(ref rng) % (ulong)(MaxDescentRun - MinDescentRun + 1));
-        var terminalFloor = level.BaseFloorZ - 1;
+        var atFloor = false;
 
-        // Descent phase: meander downhill to the terminal floor. One descent budget per
-        // step: the floor falls at most one block per cell, whether the schedule says so
-        // or the terrain pulls it. The ceiling is the fBm profile clamped to the space
+        // Descent phase: meander downhill to the level's local floor field. One descent
+        // budget per step: the floor falls at most one block per cell, whether the
+        // schedule says so or the terrain pulls it. The ceiling is the fBm profile
+        // clamped to the space
         // the roof gradient leaves: open at the face (the walk-in lip), thickening with
         // travel. When no neighbor offers that space, the walk ends blind.
         for (var step = 0; step < MaxDescentSteps; ++step)
@@ -237,7 +238,11 @@ public sealed class CaveEntranceBuilder
                 CaveEntranceTube.MinHeight, Math.Min(maxCeiling, CaveEntranceTube.MaxHeight));
             cells.Add(new CaveTubeCell { X = cx, Y = cy, FloorZ = floorZ, Height = height });
 
-            if (floorZ <= terminalFloor) break;
+            if (floorZ <= level.FloorZ[cx, cy])
+            {
+                atFloor = true;
+                break;
+            }
 
             // Choose the next cell among the turn candidates, seeded straight bias: the
             // first candidate that can host the tube without breaching wins. Hosting the
@@ -290,13 +295,14 @@ public sealed class CaveEntranceBuilder
             (cx, cy) = (nx, ny);
         }
 
-        // Plane phase: the tube has reached base level and runs level, hunting for a
-        // cavern the way an erosion tunnel meets base level. The run is greedy on the
-        // level's open mask: among the unvisited turn candidates it prefers the heading
-        // with the most open cells in the neighborhood, so the tunnel works toward
-        // porous rock instead of wandering solid rock. Full ceiling height so the air
+        // Plane phase: the tube has reached the level's local floor and skims along the
+        // floor field, hunting for a cavern the way an erosion tunnel meets base level.
+        // The run is greedy on the level's open mask: among the unvisited turn candidates
+        // it prefers the heading with the most open cells in the neighborhood, so the
+        // tunnel works toward porous rock instead of wandering solid rock. The floor
+        // follows the field, one block at most per cell. Full ceiling height so the air
         // column overlaps the cavern's band.
-        if (floorZ <= terminalFloor)
+        if (atFloor)
         {
             for (var step = 0; step < MaxPlaneRunSteps; ++step)
             {
@@ -305,7 +311,9 @@ public sealed class CaveEntranceBuilder
                 var (dx, dy) = CaveTubeWalk.Headings[heading];
                 var (nx, ny) = (cx + dx, cy + dy);
                 if (nx < 1 || ny < 1 || nx >= terrain.Width - 1 || ny >= terrain.Height - 1) break;
+                if (visited.Contains((nx, ny))) break;
                 if (!waterClear[nx, ny] || level.WaterExcluded[nx, ny]) break;
+                floorZ = Math.Clamp(level.FloorZ[nx, ny], floorZ - 1, floorZ + 1);
                 if (terrain.Heights[nx, ny] - CaveEntranceTube.MaxHeight - 1 < floorZ) break;
 
                 cells.Add(new CaveTubeCell

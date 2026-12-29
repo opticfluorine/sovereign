@@ -160,7 +160,7 @@ public sealed class CaveMouthBuilder
         }
 
         FloorSlopePass.Apply(touched, level.Open, level.FloorZ, level.Width, level.Height,
-            level.BaseFloorZ, 2);
+            level.BaseFloorZ, CaveLevelGenerator.MaxFloorDeviation);
 
         return new CaveMouth
         {

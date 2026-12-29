@@ -39,8 +39,9 @@ public class TestCaveStage
     [Fact]
     public void Apply_LevelBelowTargetAfterAllAttempts_CompletesWithWarning()
     {
-        // Every cell is a shallow lake column, so exclusion keeps the whole level solid
-        // no matter how often it is resampled.
+        // Every cell is a shallow lake column four blocks above the base floor (two above
+        // the shallowest floor the level's deviation allows), so exclusion keeps the whole
+        // level solid no matter how often it is resampled.
         var terrain = LakeWorldTerrain();
         var profile = SingleLevelProfile(porosity: 0.5);
 
@@ -101,7 +102,7 @@ public class TestCaveStage
         for (var i = 0; i < 3; ++i)
         {
             Assert.Equal(i + 1, result.Stats.Levels[i].Level);
-            Assert.Equal(-16 - 16 * i, result.Stats.Levels[i].BaseFloorZ);
+            Assert.Equal(-16 - 20 * i, result.Stats.Levels[i].BaseFloorZ);
             Assert.Equal(1, result.Stats.Levels[i].ComponentsAfterRepair);
             Assert.Equal(0, result.Stats.Levels[i].MouthCount);
         }
@@ -207,8 +208,8 @@ public class TestCaveStage
             CaveLevels = new List<CaveLevel>
             {
                 new() { FloorZ = -16, Headroom = 2 },
-                new() { FloorZ = -32, Headroom = 2 },
-                new() { FloorZ = -48, Headroom = 2 }
+                new() { FloorZ = -36, Headroom = 2 },
+                new() { FloorZ = -56, Headroom = 2 }
             },
             Caves = new CaveOptions()
         };
@@ -233,8 +234,8 @@ public class TestCaveStage
     }
 
     /// <summary>
-    ///     Creates terrain where every column is a lake whose surface lies only six blocks
-    ///     above the cave floor, so the entire level is water-excluded.
+    ///     Creates terrain where every column is a lake whose surface lies at most six
+    ///     blocks above the cave floor, so the entire level is water-excluded.
     /// </summary>
     /// <returns>Terrain map.</returns>
     private static TerrainMap LakeWorldTerrain()
@@ -246,7 +247,7 @@ public class TestCaveStage
             {
                 terrain.Heights[x, y] = 28;
                 terrain.IsLake[x, y] = true;
-                terrain.LakeSurfaceZ[x, y] = -12;
+                terrain.LakeSurfaceZ[x, y] = -14;
             }
         }
 

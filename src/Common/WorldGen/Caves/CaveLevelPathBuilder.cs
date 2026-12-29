@@ -68,7 +68,7 @@ public sealed class CaveLevelPathBuilder
     ///     open mask is broken into isolated pockets separated by long solid stretches, so
     ///     the hunt may have to walk a hundred cells or more to find one.
     /// </summary>
-    private const int MaxPlaneRunSteps = 128;
+    private const int MaxPlaneRunSteps = 192;
 
     /// <summary>
     ///     Builds the wandering paths: for each adjacent level pair, starts at open cells of
@@ -129,9 +129,9 @@ public sealed class CaveLevelPathBuilder
     ///     45-degree turns biased to continue straight, the floor drops one block every few
     ///     cells, and the ceiling height follows the shared one-dimensional fBm over the
     ///     arc length. The walk ends when a cell stands on the floor of an open cell of the
-    ///     lower level; failing that in the descent, the path runs level from the lower
-    ///     level's base, greedy toward porous rock, hunting for one, and the descent cap and
-    ///     the plane-run budget ending before that leave a blind end.
+    ///     lower level; failing that, the path skims the lower level's floor field, greedy
+    ///     toward porous rock, hunting for one, and the descent cap and the plane-run budget
+    ///     ending before that leave a blind end.
     /// </summary>
     /// <param name="upper">Upper level index.</param>
     /// <param name="x">Start cell X coordinate, open on the upper level.</param>
@@ -157,10 +157,12 @@ public sealed class CaveLevelPathBuilder
         var (cx, cy) = (x, y);
         var run = MinDescentRun + (int)(SeedDerivation.Next(ref rng)
                                         % (ulong)(MaxDescentRun - MinDescentRun + 1));
-        var terminalFloor = lowerMap.BaseFloorZ - 1;
+        var atFloor = false;
 
         // Descent phase: meander down through the rock between the two levels. One
-        // descent budget per step: the floor falls at most one block per cell.
+        // descent budget per step: the floor falls at most one block per cell. The
+        // descent aims at the lower level's local floor field, not a fixed plane, so a
+        // path lands on the cavern floor of the region it is in.
         for (var step = 0; step < MaxDescentSteps; ++step)
         {
             cells.Add(new CaveTubeCell
@@ -177,7 +179,11 @@ public sealed class CaveLevelPathBuilder
                 break;
             }
 
-            if (floorZ <= terminalFloor) break;
+            if (floorZ <= lowerMap.FloorZ[cx, cy])
+            {
+                atFloor = true;
+                break;
+            }
 
             var pickStraight = (int)(SeedDerivation.Next(ref rng) % 16)
                                < CaveTubeWalk.StraightStepsOutOf16;
@@ -215,11 +221,14 @@ public sealed class CaveLevelPathBuilder
             (cx, cy) = (nx, ny);
         }
 
-        // Plane phase: the path has reached the lower level's base and runs level, hunting
-        // for an open cavern cell. The run is greedy on the lower level's open mask: among
-        // the unvisited turn candidates it prefers the heading with the most open cells in
-        // the neighborhood. Full ceiling height so the air column overlaps the cavern band.
-        if (floorZ <= terminalFloor)
+        // Plane phase: the path has reached the lower level's local floor and skims along
+        // the floor field, hunting for an open cavern cell. The run is greedy on the lower
+        // level's open mask: among the unvisited turn candidates it prefers the heading
+        // with the most open cells in the neighborhood. The floor follows the field, one
+        // block at most per cell, so the tunnel keeps to the cavern floor even where the
+        // field rises and falls under it. Full ceiling height so the air column overlaps
+        // the cavern band.
+        if (atFloor)
         {
             for (var step = 0; step < MaxPlaneRunSteps; ++step)
             {
@@ -229,8 +238,10 @@ public sealed class CaveLevelPathBuilder
                 var (dx, dy) = CaveTubeWalk.Headings[heading];
                 var (nx, ny) = (cx + dx, cy + dy);
                 if (nx < 1 || ny < 1 || nx >= width - 1 || ny >= height - 1) break;
+                if (visited.Contains((nx, ny))) break;
                 if (upperMap.WaterExcluded[nx, ny] || lowerMap.WaterExcluded[nx, ny]) break;
 
+                floorZ = Math.Clamp(lowerMap.FloorZ[nx, ny], floorZ - 1, floorZ + 1);
                 cells.Add(new CaveTubeCell
                 {
                     X = nx,

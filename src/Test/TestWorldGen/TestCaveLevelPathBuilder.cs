@@ -54,13 +54,14 @@ public class TestCaveLevelPathBuilder
             var last = path.Cells[^1];
             Assert.True(levels[path.LowerLevel].Open[last.X, last.Y],
                 "A reaching path must end in an open cell of the lower level.");
-            Assert.True(last.FloorZ <= levels[path.LowerLevel].BaseFloorZ,
-                $"A reaching path should bottom out at the lower level's base, got {last.FloorZ}.");
+            Assert.True(last.FloorZ <= levels[path.LowerLevel].FloorZ[last.X, last.Y],
+                $"A reaching path must bottom out on the lower level's local floor, got " +
+                $"{last.FloorZ} against floor {levels[path.LowerLevel].FloorZ[last.X, last.Y]}.");
         }
     }
 
     [Fact]
-    public void BuildPaths_CellsStepOneCellAndNeverRise()
+    public void BuildPaths_CellsStepOneCellAndStepAtMostOneBlock()
     {
         var levels = DryLevels();
         var paths = BuildPaths(levels, pathsPerPair: 1);
@@ -78,8 +79,8 @@ public class TestCaveLevelPathBuilder
                 Assert.True(Math.Max(Math.Abs(cell.X - previous.X),
                         Math.Abs(cell.Y - previous.Y)) == 1,
                     "Consecutive path cells must be neighbors.");
-                Assert.True(cell.FloorZ <= previous.FloorZ,
-                    $"Path floor rose from {previous.FloorZ} to {cell.FloorZ} at step {i}.");
+                Assert.True(Math.Abs(cell.FloorZ - previous.FloorZ) <= 1,
+                    $"Path floor stepped {previous.FloorZ} -> {cell.FloorZ} at step {i}.");
             }
         }
     }
