@@ -1186,9 +1186,14 @@ public class TestWorldGenPipeline
     ///     SW-NE simplex-lattice ridge bias), base ramp headroom (SurfaceMaxZ minus the
     ///     mountain and roughness amplitudes), SurfaceMaxZ 28 -> 44 and snow lines 24/27 in
     ///     the 128 test profiles. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the cavern change: the floor field is now cavern-scale fBm
+    ///     (wavelength 48 blocks) and the ceiling height varies per cell from the level
+    ///     headroom up to 10 blocks, which changes the cave map, the floor shading in the
+    ///     preview, and the water exclusion (which now checks the real ceiling top).
+    ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "20B527F567D1546C6E49E380DA8B4C9B1578D3209E5D617B6C51B4C7D5AC6022";
+        "99BC195D918A6F8D0FC572181E21F1D8CDB0E6F5FB35C9C51A65244059B26537";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()

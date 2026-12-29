@@ -151,8 +151,10 @@ public sealed class CavePreviewRenderer
         {
             // Dark gray floor shading by floor Z, tinted by the Worley distance so that
             // corridors (high F2-F1) and chambers (low F2-F1) are visually distinct.
-            var span = 2 * 2;
-            var floorT = (levelMap.FloorZ[x, y] - (levelMap.BaseFloorZ - 2)) / (float)span;
+            var span = 2 * CaveLevelGenerator.MaxFloorDeviation;
+            var floorT = (levelMap.FloorZ[x, y]
+                          - (levelMap.BaseFloorZ - CaveLevelGenerator.MaxFloorDeviation))
+                         / (float)span;
             var worleyT = levelMap.Worley[x, y] / 255f;
             var shade = 0.75f + 0.25f * Math.Clamp(floorT, 0f, 1f);
             var channel = (int)((70 + 50 * worleyT) * shade);

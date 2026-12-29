@@ -27,7 +27,8 @@ public sealed class CaveLevel
     public required int FloorZ { get; set; }
 
     /// <summary>
-    ///     Vertical clearance of the cave in blocks.
+    ///     Minimum vertical clearance of the cave in blocks; the ceiling height varies
+    ///     above every open cell from this up to the generator's maximum carve height.
     /// </summary>
     public required int Headroom { get; set; }
 }

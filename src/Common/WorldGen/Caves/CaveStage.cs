@@ -276,7 +276,7 @@ public sealed class CaveStage
                     var shallowLake = terrain.IsLake[x, y]
                         && terrain.LakeSurfaceZ[x, y] - level.FloorZ[x, y] < 8;
                     var ceilingTooClose = nearWater[y * map.Width + x]
-                        && terrain.Heights[x, y] - (level.FloorZ[x, y] + level.Headroom) < 3;
+                        && terrain.Heights[x, y] - (level.FloorZ[x, y] + level.CarveHeight[x, y]) < 3;
                     if (shallowLake || ceilingTooClose)
                     {
                         System.Threading.Interlocked.Increment(ref violations);
