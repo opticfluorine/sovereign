@@ -43,7 +43,43 @@ public enum WorldGenFootprintRelation
 }
 
 /// <summary>
-///     One registered world in the worldgen world registry.
+///     One tile of a registered world's tile breakdown, in coordinates relative to the
+///     world's origin.
+/// </summary>
+public sealed class WorldGenRegistryTile
+{
+    /// <summary>
+    ///     Name of the profile used to generate the tile.
+    /// </summary>
+    public required string Profile { get; init; }
+
+    /// <summary>
+    ///     Tile origin X relative to the world's <see cref="WorldGenRegistryEntry.OriginX" />.
+    /// </summary>
+    public required int OriginX { get; init; }
+
+    /// <summary>
+    ///     Tile origin Y relative to the world's <see cref="WorldGenRegistryEntry.OriginY" />.
+    /// </summary>
+    public required int OriginY { get; init; }
+
+    /// <summary>
+    ///     Tile footprint width in blocks.
+    /// </summary>
+    public required int Width { get; init; }
+
+    /// <summary>
+    ///     Tile footprint height in blocks.
+    /// </summary>
+    public required int Height { get; init; }
+}
+
+/// <summary>
+///     One registered world in the worldgen world registry. A single-tile world and a
+///     tiled world share one record shape: the world rectangle is <see cref="Width" /> by
+///     <see cref="Height" /> at the world origin, and the tile breakdown is
+///     <see cref="Tiles" /> (a legacy single-tile entry without a tile list is one tile of
+///     <see cref="Profile" /> covering the whole rectangle).
 /// </summary>
 public sealed class WorldGenRegistryEntry
 {
@@ -53,9 +89,16 @@ public sealed class WorldGenRegistryEntry
     public required ulong Seed { get; init; }
 
     /// <summary>
-    ///     Name of the profile used to generate the world.
+    ///     Name of the profile used to generate the world (the single profile when all tiles
+    ///     share one, otherwise <see cref="MixedTiledProfile" />). Per-tile profiles live in
+    ///     <see cref="Tiles" />.
     /// </summary>
-    public required string Profile { get; init; }
+    public string Profile { get; init; } = "";
+
+    /// <summary>
+    ///     Profile value recorded for a tiled world whose tiles use more than one profile.
+    /// </summary>
+    public const string MixedTiledProfile = "tiled";
 
     /// <summary>
     ///     World X coordinate of the footprint origin.
@@ -91,6 +134,19 @@ public sealed class WorldGenRegistryEntry
     ///     UTC time at which the world was committed.
     /// </summary>
     public required DateTime CommittedAtUtc { get; init; }
+
+    /// <summary>
+    ///     Whether the edge margin was applied at every tile's own edges, interior seams
+    ///     included.
+    /// </summary>
+    public bool EdgeMarginOnSeams { get; init; }
+
+    /// <summary>
+    ///     Per-tile breakdown of the world, in coordinates relative to <see cref="OriginX" />
+    ///     and <see cref="OriginY" />. Null in legacy single-tile entries, which are one tile
+    ///     of <see cref="Profile" /> covering the whole world rectangle.
+    /// </summary>
+    public IReadOnlyList<WorldGenRegistryTile>? Tiles { get; init; }
 
     /// <summary>
     ///     Serializes the entry to its registry JSON form.

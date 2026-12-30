@@ -15,7 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Sovereign.EngineCore.Components.Types;
 using Sovereign.EngineCore.Events;
 using Sovereign.ServerCore.Systems.ServerChat;
@@ -36,6 +38,26 @@ public sealed class WorldGenChatCommandHandler
     ///     Subcommand to report the current job status.
     /// </summary>
     private const string StatusSubcommand = "status";
+
+    /// <summary>
+    ///     Subcommand to manage tiles of the staged tiled plan.
+    /// </summary>
+    private const string TileSubcommand = "tile";
+
+    /// <summary>
+    ///     Tile action adding a tile to the staged tiled plan.
+    /// </summary>
+    private const string TileAddAction = "add";
+
+    /// <summary>
+    ///     Tile action listing the tiles of the staged tiled plan.
+    /// </summary>
+    private const string TileListAction = "list";
+
+    /// <summary>
+    ///     Tile action removing a tile from the staged tiled plan.
+    /// </summary>
+    private const string TileRemoveAction = "remove";
 
     /// <summary>
     ///     Subcommand to preview the pending plan.
@@ -68,6 +90,16 @@ public sealed class WorldGenChatCommandHandler
     private const string AtOption = "--at";
 
     /// <summary>
+    ///     Option specifying the tiled world extent, or the tiled plan form of plan.
+    /// </summary>
+    private const string WorldSizeOption = "--world-size";
+
+    /// <summary>
+    ///     Option enabling the edge margin at every tile's own edges.
+    /// </summary>
+    private const string SeamMarginOption = "--seam-margin";
+
+    /// <summary>
     ///     Option forcing a commit despite subscribed players.
     /// </summary>
     private const string ForceOption = "--force";
@@ -75,7 +107,16 @@ public sealed class WorldGenChatCommandHandler
     /// <summary>
     ///     Usage summary for the plan subcommand.
     /// </summary>
-    private const string PlanUsage = "Usage: /worldgen plan <seed> [--profile <name>] [--at <x>,<y>]";
+    private const string PlanUsage =
+        "Usage: /worldgen plan <seed> [--profile <name>] [--at <x>,<y>] | " +
+        "/worldgen plan <seed> --world-size <w>,<h> [--at <x>,<y>] [--seam-margin]";
+
+    /// <summary>
+    ///     Usage summary for the tile subcommand.
+    /// </summary>
+    private const string TileUsage =
+        "Usage: /worldgen tile add [--profile <name>] --at <x>,<y> | /worldgen tile list | " +
+        "/worldgen tile remove --at <x>,<y>";
 
     /// <summary>
     ///     Usage summary for the commit subcommand.
@@ -90,7 +131,7 @@ public sealed class WorldGenChatCommandHandler
     /// <summary>
     ///     Usage summary shown when the subcommand cannot be recognized.
     /// </summary>
-    private const string GeneralUsage = "Usage: /worldgen <plan|status|preview|commit|replace|abort>";
+    private const string GeneralUsage = "Usage: /worldgen <plan|tile|status|preview|commit|replace|abort>";
 
     private readonly WorldGenerationController controller;
     private readonly WorldGenerationServices services;
@@ -125,6 +166,10 @@ public sealed class WorldGenChatCommandHandler
         {
             case PlanSubcommand:
                 OnPlan(args, senderEntityId);
+                break;
+
+            case TileSubcommand:
+                OnTile(args, senderEntityId);
                 break;
 
             case StatusSubcommand:
@@ -168,6 +213,9 @@ public sealed class WorldGenChatCommandHandler
 
         string? profileName = null;
         GridPosition? origin = null;
+        int? worldWidth = null;
+        int? worldHeight = null;
+        var seamMargin = false;
         var i = 2;
         while (i < args.Length)
         {
@@ -183,13 +231,193 @@ public sealed class WorldGenChatCommandHandler
                     i += 2;
                     break;
 
+                case WorldSizeOption when i + 1 < args.Length
+                                          && TryParseSize(args[i + 1], out var w, out var h):
+                    worldWidth = w;
+                    worldHeight = h;
+                    i += 2;
+                    break;
+
+                case SeamMarginOption:
+                    seamMargin = true;
+                    ++i;
+                    break;
+
                 default:
                     SendUsage(PlanUsage, senderEntityId);
                     return;
             }
         }
 
+        if (worldWidth is not null)
+        {
+            if (profileName is not null)
+            {
+                SendUsage(PlanUsage, senderEntityId);
+                return;
+            }
+
+            controller.PlanTiled(eventSender, seed, worldWidth.Value, worldHeight!.Value, origin,
+                seamMargin, senderEntityId);
+            return;
+        }
+
+        if (seamMargin)
+        {
+            internalController.SendSystemMessage("--seam-margin requires --world-size.",
+                senderEntityId);
+            return;
+        }
+
         controller.Plan(eventSender, seed, profileName, origin, senderEntityId);
+    }
+
+    /// <summary>
+    ///     Handles the tile subcommand.
+    /// </summary>
+    /// <param name="args">Command arguments.</param>
+    /// <param name="senderEntityId">Sender entity ID.</param>
+    private void OnTile(string[] args, ulong senderEntityId)
+    {
+        if (args.Length < 2)
+        {
+            SendUsage(TileUsage, senderEntityId);
+            return;
+        }
+
+        switch (args[1].ToLowerInvariant())
+        {
+            case TileAddAction:
+                OnTileAdd(args, senderEntityId);
+                break;
+
+            case TileListAction:
+                OnTileList(senderEntityId);
+                break;
+
+            case TileRemoveAction:
+                OnTileRemove(args, senderEntityId);
+                break;
+
+            default:
+                SendUsage(TileUsage, senderEntityId);
+                break;
+        }
+    }
+
+    /// <summary>
+    ///     Handles the tile add action: plans one tile at a relative origin.
+    /// </summary>
+    /// <param name="args">Command arguments.</param>
+    /// <param name="senderEntityId">Sender entity ID.</param>
+    private void OnTileAdd(string[] args, ulong senderEntityId)
+    {
+        string? profileName = null;
+        int? x = null;
+        int? y = null;
+        var i = 2;
+        while (i < args.Length)
+        {
+            switch (args[i])
+            {
+                case ProfileOption when i + 1 < args.Length:
+                    profileName = args[i + 1];
+                    i += 2;
+                    break;
+
+                case AtOption when i + 1 < args.Length && TryParsePoint(args[i + 1], out var px, out var py):
+                    x = px;
+                    y = py;
+                    i += 2;
+                    break;
+
+                default:
+                    SendUsage(TileUsage, senderEntityId);
+                    return;
+            }
+        }
+
+        if (x is null || y is null)
+        {
+            SendUsage(TileUsage, senderEntityId);
+            return;
+        }
+
+        controller.TileAdd(eventSender, profileName, x.Value, y.Value, senderEntityId);
+    }
+
+    /// <summary>
+    ///     Handles the tile remove action.
+    /// </summary>
+    /// <param name="args">Command arguments.</param>
+    /// <param name="senderEntityId">Sender entity ID.</param>
+    private void OnTileRemove(string[] args, ulong senderEntityId)
+    {
+        int? x = null;
+        int? y = null;
+        var i = 2;
+        while (i < args.Length)
+        {
+            if (args[i] == AtOption && i + 1 < args.Length
+                && TryParsePoint(args[i + 1], out var px, out var py))
+            {
+                x = px;
+                y = py;
+                i += 2;
+            }
+            else
+            {
+                SendUsage(TileUsage, senderEntityId);
+                return;
+            }
+        }
+
+        if (x is null || y is null)
+        {
+            SendUsage(TileUsage, senderEntityId);
+            return;
+        }
+
+        controller.TileRemove(eventSender, x.Value, y.Value, senderEntityId);
+    }
+
+    /// <summary>
+    ///     Handles the tile list action, reporting placed tiles and world coverage.
+    /// </summary>
+    /// <param name="senderEntityId">Sender entity ID.</param>
+    private void OnTileList(ulong senderEntityId)
+    {
+        var tiled = services.StagedTiledPlan;
+        if (tiled is null)
+        {
+            internalController.SendSystemMessage(
+                "No tiled plan is staged; start one with /worldgen plan <seed> --world-size <w>,<h>.",
+                senderEntityId);
+            return;
+        }
+
+        var lines = new List<string>
+        {
+            $"Tiled plan: seed {tiled.Seed}, world {tiled.WorldWidth}x{tiled.WorldHeight} at " +
+            $"({tiled.WorldOriginX}, {tiled.WorldOriginY})" +
+            (tiled.EdgeMarginOnSeams ? ", seam margin on" : "") + "."
+        };
+        var tiles = tiled.TilesSnapshot().OrderBy(t => t.OriginY).ThenBy(t => t.OriginX);
+        foreach (var tile in tiles)
+        {
+            var total = (long)tile.Plan.Statistics.Width * tile.Plan.Statistics.Height;
+            var landPct = total > 0 ? 100.0 * tile.Plan.Statistics.LandCells / total : 0.0;
+            lines.Add($"({tile.OriginX}, {tile.OriginY}) {tile.ProfileName} " +
+                $"{tile.Width}x{tile.Height} — {landPct:F1}% land");
+        }
+
+        var uncovered = tiled.UncoveredRectangles();
+        var coveragePct = 100.0 * tiled.CoverageFraction();
+        lines.Add(uncovered.Count == 0
+            ? $"Coverage: {coveragePct:F1}% of world — complete."
+            : $"Coverage: {coveragePct:F1}% of world — {uncovered.Count} uncovered rect(s).");
+
+        internalController.SendSystemMessage(string.Join("\n", lines), senderEntityId);
     }
 
     /// <summary>
@@ -210,6 +438,29 @@ public sealed class WorldGenChatCommandHandler
     /// <param name="senderEntityId">Sender entity ID.</param>
     private void OnPreview(ulong senderEntityId)
     {
+        var tiled = services.StagedTiledPlan;
+        if (tiled is not null)
+        {
+            var tiles = tiled.TilesSnapshot();
+            if (tiles.Count == 0)
+            {
+                internalController.SendSystemMessage(
+                    $"No tiles have been planned for tiled plan seed {tiled.Seed} yet.",
+                    senderEntityId);
+                return;
+            }
+
+            var lines = new List<string> { $"Tiled plan previews (seed {tiled.Seed}):" };
+            foreach (var tile in tiles.OrderBy(t => t.OriginY).ThenBy(t => t.OriginX))
+            {
+                lines.Add($"({tile.OriginX}, {tile.OriginY}) {tile.ProfileName}: " +
+                    tile.Plan.PreviewPath);
+            }
+
+            internalController.SendSystemMessage(string.Join("\n", lines), senderEntityId);
+            return;
+        }
+
         var plan = services.LastCompletedPlan;
         internalController.SendSystemMessage(plan is null
             ? "No world generation plan has completed this server session."
@@ -315,6 +566,24 @@ public sealed class WorldGenChatCommandHandler
     private static bool TryParseSeed(string arg, out ulong seed)
     {
         return ulong.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out seed);
+    }
+
+    /// <summary>
+    ///     Tries to parse a comma-separated world size of two positive integers.
+    /// </summary>
+    /// <param name="arg">Size argument in "w,h" form.</param>
+    /// <param name="width">Parsed width, or zero if the method returns false.</param>
+    /// <param name="height">Parsed height, or zero if the method returns false.</param>
+    /// <returns>true if the size was parsed, false otherwise.</returns>
+    private static bool TryParseSize(string arg, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        var parts = arg.Split(',');
+        return parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out width)
+            && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out height)
+            && width > 0 && height > 0;
     }
 
     /// <summary>

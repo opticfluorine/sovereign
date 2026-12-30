@@ -48,4 +48,23 @@ public class WorldGenPlanEventDetails : IEventDetails
     /// </summary>
     [Key(3)]
     public ulong SenderEntityId { get; set; }
+
+    /// <summary>
+    ///     World extent along X when starting a tiled plan, or null for a single-tile plan.
+    /// </summary>
+    [Key(4)]
+    public int? WorldWidth { get; set; }
+
+    /// <summary>
+    ///     World extent along Y when starting a tiled plan, or null for a single-tile plan.
+    /// </summary>
+    [Key(5)]
+    public int? WorldHeight { get; set; }
+
+    /// <summary>
+    ///     Whether the edge margin is applied at every tile's own edges, interior seams
+    ///     included (tiled plans only).
+    /// </summary>
+    [Key(6)]
+    public bool EdgeMarginOnSeams { get; set; }
 }

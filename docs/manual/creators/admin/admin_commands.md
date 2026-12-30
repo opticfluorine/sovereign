@@ -456,3 +456,129 @@ to (9, 12, 5).
 `/segflag list here` lists the flags set in your current segment.
 
 `/segflag list 4 10 2 9 12 5` lists the flagged segments within the given 3D box.
+
+## World Generation
+
+World generation plans a region of the world from a seed and a worldgen profile,
+stages it out of the world, and writes it to the world when committed. A world is
+either a **single-tile world** (one profile footprint) or a **tiled world** (a world
+extent made of several tiles, all sharing one seed, each tile planned with its own
+profile).
+
+A tiled world is staged in two steps: first start a tiled plan with the seed and the
+world size, then add tiles at origins relative to the tiled world's origin. All tiles
+of one world share the seed, so terrain, climate, and (by default) the edge margin
+line up across interior seams; land can cross a seam continuously. Add `--seam-margin`
+to the tiled plan to apply the edge margin at every tile's own edges instead, which
+puts an ocean channel along the seams. Tiles must not overlap and must lie inside the
+world extent; a tile added at the origin of an already placed tile replaces that tile
+(its old staging is discarded only once the new tile has planned successfully). The
+committed tiled world is stored in the world registry as one record with its per-tile
+breakdown, and commit requires the staged tiles to partition the world rectangle
+exactly (no gaps, no overlaps).
+
+### /worldgen plan
+
+**Usage:** `/worldgen plan <seed> [--profile <name>] [--at <x>,<y>]` or
+`/worldgen plan <seed> --world-size <w>,<h> [--at <x>,<y>] [--seam-margin]`
+
+**Parameters:**
+* `seed`: World generation seed.
+* `--profile <name>`: Profile to plan with (default `default`). Not allowed on the
+  tiled form; profiles are chosen per tile.
+* `--at <x>,<y>`: World origin of the footprint (single-tile form) or of the tiled
+  world (tiled form); defaults to `(0, 0)`.
+* `--world-size <w>,<h>`: Declares a tiled world `w` by `h` blocks. Stages the tiled
+  plan shell and waits for `/worldgen tile add`; no generation runs yet.
+* `--seam-margin`: Tiled form only. Applies the edge margin at every tile's own edges,
+  interior seams included, so each tile keeps its own ocean frame.
+
+The single-tile form runs the plan on a background task, loading and validating the
+profile first, and replies with plan statistics and the preview path when done; use
+`/worldgen status` for progress and `/worldgen abort` to cancel. The tiled form
+replies with the staged seed and world extent and expects tiles to be added next.
+
+### /worldgen tile add
+
+**Usage:** `/worldgen tile add [--profile <name>] --at <x>,<y>`
+
+**Parameters:**
+* `--profile <name>`: Profile for the tile (default `default`). Tile footprints come
+  from the profile's dimensions; profiles of different sizes may be mixed in one
+  world as long as the tiles fit and do not overlap.
+* `--at <x>,<y>`: Tile origin relative to the tiled world's origin.
+
+Plans one tile of the staged tiled plan. The tile footprint must fit inside the world
+extent and must not overlap any placed tile; an add overlapping a placed tile is
+refused with the overlapping region named (remove the placed tile first with
+`/worldgen tile remove`). An add at the exact origin of a placed tile replaces that
+tile. The tile is planned in the background like a single-tile plan; on completion it
+joins the staged tiled plan and the reply reports the tile statistics and preview
+path.
+
+### /worldgen tile list
+
+**Usage:** `/worldgen tile list`
+
+Lists the staged tiled plan: seed, world extent and origin, seam margin state, every
+placed tile with its profile, size, origin and land fraction, and the world coverage
+percentage (complete, or the count of uncovered rectangles).
+
+### /worldgen tile remove
+
+**Usage:** `/worldgen tile remove --at <x>,<y>`
+
+Removes the placed tile at the given origin from the staged tiled plan and deletes
+its staging directory. Refused when no tile is placed at that origin.
+
+### /worldgen status
+
+**Usage:** `/worldgen status`
+
+Reports the current job status and progress message for the single world generation
+job slot, or `Idle` when nothing is running.
+
+### /worldgen preview
+
+**Usage:** `/worldgen preview`
+
+Re-reports the preview path(s) of the staged plan: the last completed single-tile
+plan's preview, or every placed tile's preview for a staged tiled plan.
+
+### /worldgen commit
+
+**Usage:** `/worldgen commit [seed] [--force]`
+
+**Parameters:**
+* `seed`: Optional seed confirmation; refused if it does not match the staged plan.
+* `--force`: Proceed even if players are subscribed to segments inside the footprint.
+
+Commits the staged plan to the world. Segments and decorations are written in
+batched, idempotent transactions, so an interrupted commit can be re-run. For a
+staged tiled plan the whole world is committed as one unit: every tile must be
+placed and the tiles must cover the world rectangle exactly (no gaps and no
+overlaps); otherwise the commit is refused and the uncovered rectangles are listed.
+Committing over a registered world that the footprint fully contains requires
+`/worldgen replace`.
+
+### /worldgen replace
+
+**Usage:** `/worldgen replace <stagedSeed> <oldSeed> [--force]`
+
+**Parameters:**
+* `stagedSeed`: Seed of the staged plan (single-tile or tiled).
+* `oldSeed`: Seed of the registered world to replace.
+* `--force`: Proceed even if players are subscribed to segments inside the footprint.
+
+Replaces a registered world whose footprint is fully contained by the staged plan's
+footprint, deleting the replaced world's segments and decorations before writing the
+staged plan.
+
+### /worldgen abort
+
+**Usage:** `/worldgen abort`
+
+Requests cooperative cancellation of the running plan or commit job; the job stops at
+its next stage or batch boundary and returns the job slot to idle. A cancelled tile
+plan does not join the staged tiled plan; a cancelled commit can be re-run because the
+batched writes are idempotent.

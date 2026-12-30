@@ -139,11 +139,29 @@ public sealed class TerrainFieldStack
     /// continentalness, or null for the unmasked path.</param>
     /// <returns>Sampled fields.</returns>
     public TerrainFields Sample(int width, int height, ulong seed, TerrainOptions terrain,
-        LayoutFields? layout = null)
+        LayoutFields? layout = null, WorldPlacement? placement = null)
     {
         var continentalness = new float[width, height];
         var ridge = new float[width, height];
         var roughness = new float[width, height];
+
+        var originX = 0;
+        var originY = 0;
+        var worldWidth = width;
+        var worldHeight = height;
+        var tiled = false;
+        if (placement is { } p)
+        {
+            p.Validate(width, height);
+            if (!p.IsFootprintWorld(width, height))
+            {
+                originX = p.OriginX;
+                originY = p.OriginY;
+                worldWidth = p.WorldWidth;
+                worldHeight = p.WorldHeight;
+                tiled = true;
+            }
+        }
 
         var maxDimension = System.Math.Max(width, height);
         var continentalnessWavelength = terrain.ContinentalnessWavelengthFactor * maxDimension;
@@ -156,24 +174,32 @@ public sealed class TerrainFieldStack
 
         System.Threading.Tasks.Parallel.For(0, height, y =>
         {
+            var worldY = originY + y;
             for (var x = 0; x < width; ++x)
             {
-                continentalness[x, y] = baseNoise.DomainWarpedFbm(x, y, continentalnessWavelength,
+                var worldX = originX + x;
+                continentalness[x, y] = baseNoise.DomainWarpedFbm(worldX, worldY, continentalnessWavelength,
                     terrain.ContinentalnessOctaves, terrain.WarpAmplitudeInner,
                     terrain.WarpAmplitudeOuter);
-                ridge[x, y] = ridgeNoise.Ridged(x, y, ridgeWavelength, RidgeOctaves);
-                roughness[x, y] = RoughnessOf(roughnessNoise, x, y);
+                ridge[x, y] = ridgeNoise.Ridged(worldX, worldY, ridgeWavelength, RidgeOctaves);
+                roughness[x, y] = RoughnessOf(roughnessNoise, worldX, worldY);
             }
         });
 
-        NormalizeAndStretch(continentalness, width, height, terrain);
+        // Tiled worlds normalize the continentalness over a shared world-wide range so that
+        // adjacent footprints map the same field value to the same land/sea classification.
+        var worldRange = tiled
+            ? WorldFieldRange(baseNoise, continentalnessWavelength, terrain, worldWidth, worldHeight)
+            : ((float? Min, float? Max)?)null;
+        NormalizeAndStretch(continentalness, width, height, terrain, worldRange?.Min, worldRange?.Max);
         if (layout is { Mask: { } mask })
         {
             ApplyMask(continentalness, mask, layout.Strength, width, height);
         }
 
+        var seamMargin = tiled && placement is { EdgeMarginOnSeams: true };
         ApplyEdgeFalloff(continentalness, warpNoise, width, height, maxDimension,
-            terrain.Thresholds.Ocean);
+            terrain.Thresholds.Ocean, originX, originY, worldWidth, worldHeight, seamMargin);
 
         return new TerrainFields
         {
@@ -200,23 +226,39 @@ public sealed class TerrainFieldStack
     ///     Normalizes the continentalness field to [0, 1] over its observed range and applies
     ///     a contrast stretch around the land band so that mid-range differences translate
     ///     into coastline variety instead of concentric bands.
+    /// <para>
+    ///     When <paramref name="observedMin" /> and <paramref name="observedMax" /> are
+    ///     supplied (tiled worlds: a shared world-wide range) the normalization uses them
+    ///     instead of the footprint-local observed range, so adjacent footprints classify
+    ///     the same field value identically.
+    /// </para>
     /// </summary>
     /// <param name="continentalness">Continentalness field, updated in place.</param>
     /// <param name="width">Field width.</param>
     /// <param name="height">Field height.</param>
     /// <param name="terrain">Terrain generation options.</param>
+    /// <param name="observedMin">Shared normalization minimum, or null for the local range.</param>
+    /// <param name="observedMax">Shared normalization maximum, or null for the local range.</param>
     private static void NormalizeAndStretch(float[,] continentalness, int width, int height,
-        TerrainOptions terrain)
+        TerrainOptions terrain, float? observedMin = null, float? observedMax = null)
     {
         var min = float.MaxValue;
         var max = float.MinValue;
-        for (var y = 0; y < height; ++y)
+        if (observedMin is { } sharedMin && observedMax is { } sharedMax)
         {
-            for (var x = 0; x < width; ++x)
+            min = sharedMin;
+            max = sharedMax;
+        }
+        else
+        {
+            for (var y = 0; y < height; ++y)
             {
-                var value = continentalness[x, y];
-                if (value < min) min = value;
-                if (value > max) max = value;
+                for (var x = 0; x < width; ++x)
+                {
+                    var value = continentalness[x, y];
+                    if (value < min) min = value;
+                    if (value > max) max = value;
+                }
             }
         }
 
@@ -231,6 +273,44 @@ public sealed class TerrainFieldStack
                 continentalness[x, y] = ContrastStretch(normalized, oceanThreshold);
             }
         });
+    }
+
+    /// <summary>
+    ///     Stride in blocks of the world-wide field range scan used to normalize tiled
+    ///     worlds. Deterministic in world coordinates, so every footprint of the same world
+    ///     computes the same range.
+    /// </summary>
+    private const int WorldFieldRangeStride = 16;
+
+    /// <summary>
+    ///     Scans the raw continentalness field over the whole world extent on a fixed
+    ///     world-anchored stride grid and returns its minimum and maximum, the shared
+    ///     normalization range for tiled worlds.
+    /// </summary>
+    /// <param name="baseNoise">Continentalness noise source.</param>
+    /// <param name="wavelength">Continentalness base wavelength in blocks.</param>
+    /// <param name="terrain">Terrain generation options.</param>
+    /// <param name="worldWidth">World extent along X.</param>
+    /// <param name="worldHeight">World extent along Y.</param>
+    /// <returns>Shared range over the world.</returns>
+    private static (float Min, float Max) WorldFieldRange(SeededNoise baseNoise, float wavelength,
+        TerrainOptions terrain, int worldWidth, int worldHeight)
+    {
+        var min = float.MaxValue;
+        var max = float.MinValue;
+        for (var y = 0; y < worldHeight; y += WorldFieldRangeStride)
+        {
+            for (var x = 0; x < worldWidth; x += WorldFieldRangeStride)
+            {
+                var value = baseNoise.DomainWarpedFbm(x, y, wavelength,
+                    terrain.ContinentalnessOctaves, terrain.WarpAmplitudeInner,
+                    terrain.WarpAmplitudeOuter);
+                if (value < min) min = value;
+                if (value > max) max = value;
+            }
+        }
+
+        return (min, max);
     }
 
     /// <summary>
@@ -288,17 +368,28 @@ public sealed class TerrainFieldStack
     /// <param name="maxDimension">Larger footprint dimension.</param>
     /// <param name="oceanThreshold">Deep-ocean band threshold; the border scale is derived
     ///     from it so the margin is always classified as ocean.</param>
+    /// <param name="originX">World X origin of the footprint.</param>
+    /// <param name="originY">World Y origin of the footprint.</param>
+    /// <param name="worldWidth">World extent along X; the margin applies only at this
+    ///     border, so interior seams of a tiled world stay at full continentalness.</param>
+    /// <param name="worldHeight">World extent along Y.</param>
+    /// <param name="seamMargin">When true, the margin is additionally applied at the
+    ///     footprint's own edges even where they are interior seams of the world.</param>
     private static void ApplyEdgeFalloff(float[,] continentalness, SeededNoise warpNoise,
-        int width, int height, int maxDimension, float oceanThreshold)
+        int width, int height, int maxDimension, float oceanThreshold, int originX, int originY,
+        int worldWidth, int worldHeight, bool seamMargin)
     {
         var wobbleWavelength = EdgeWobbleWavelengthFactor * maxDimension;
         var borderScale = EdgeBorderScaleFactor * oceanThreshold;
 
         System.Threading.Tasks.Parallel.For(0, height, y =>
         {
+            var worldY = originY + y;
             for (var x = 0; x < width; ++x)
             {
-                var scale = EdgeScale(warpNoise, x, y, width, height, wobbleWavelength, borderScale);
+                var worldX = originX + x;
+                var scale = EdgeScale(warpNoise, worldX, worldY, x, y, width, height,
+                    worldWidth, worldHeight, wobbleWavelength, borderScale, seamMargin);
                 continentalness[x, y] *= scale;
             }
         });
@@ -342,23 +433,37 @@ public sealed class TerrainFieldStack
     ///     below the deep-ocean threshold; beyond the margin the scale eases back to one over
     ///     the band width so the coast itself stays terrain-driven and irregular.
     /// </summary>
-    /// <param name="warpNoise">Noise source for the margin wobble.</param>
-    /// <param name="x">X coordinate in blocks.</param>
-    /// <param name="y">Y coordinate in blocks.</param>
-    /// <param name="width">Footprint width.</param>
+    /// <param name="warpNoise">Noise source for the margin wobble, sampled in world
+    ///     coordinates so the wobble is continuous across footprints of a tiled world.</param>
+    /// <param name="worldX">X coordinate in world blocks.</param>
+    /// <param name="worldY">Y coordinate in world blocks.</param>
+    /// <param name="localX">X coordinate in footprint-local blocks.</param>
+    /// <param name="localY">Y coordinate in footprint-local blocks.</param>
+    /// <param name="width">Footprint width; margin and band widths are fractions of the
+    ///     footprint, not of the world.</param>
     /// <param name="height">Footprint height.</param>
+    /// <param name="worldWidth">World extent along X.</param>
+    /// <param name="worldHeight">World extent along Y.</param>
     /// <param name="wobbleWavelength">Wavelength of the margin wobble in blocks.</param>
     /// <param name="borderScale">Scale applied at the border and throughout the guaranteed
     ///     margin.</param>
+    /// <param name="seamMargin">When true, distances are measured to the footprint's own
+    ///     edges (each footprint gets its own ocean frame, interior seams included); when
+    ///     false, distances are measured to the world's outer border.</param>
     /// <returns>Scale factor in [borderScale, 1].</returns>
-    private static float EdgeScale(SeededNoise warpNoise, int x, int y, int width, int height,
-        float wobbleWavelength, float borderScale)
+    private static float EdgeScale(SeededNoise warpNoise, int worldX, int worldY, int localX,
+        int localY, int width, int height, int worldWidth, int worldHeight,
+        float wobbleWavelength, float borderScale, bool seamMargin)
     {
-        var distanceX = System.Math.Min(x, width - 1 - x) / (float)width;
-        var distanceY = System.Math.Min(y, height - 1 - y) / (float)height;
+        var distanceX = seamMargin
+            ? System.Math.Min(localX, width - 1 - localX) / (float)width
+            : System.Math.Min(worldX, worldWidth - 1 - worldX) / (float)width;
+        var distanceY = seamMargin
+            ? System.Math.Min(localY, height - 1 - localY) / (float)height
+            : System.Math.Min(worldY, worldHeight - 1 - worldY) / (float)height;
         var distance = System.Math.Min(distanceX, distanceY);
 
-        var wobble = warpNoise.Fbm(x, y, wobbleWavelength, EdgeWobbleOctaves);
+        var wobble = warpNoise.Fbm(worldX, worldY, wobbleWavelength, EdgeWobbleOctaves);
         var margin = System.MathF.Max(EdgeMinMarginFraction,
             EdgeMarginFraction + EdgeWobbleAmplitude * wobble);
 

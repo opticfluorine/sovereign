@@ -162,7 +162,7 @@ public sealed class BiomeStage
     /// <returns>Biome map with every cell classified.</returns>
     public BiomeMap Apply(TerrainMap map, ContinentalnessResult continentalness,
         WorldGenProfile profile, ulong seed, LayoutFields? layout = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, WorldPlacement? placement = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var width = profile.Width;
@@ -170,10 +170,30 @@ public sealed class BiomeStage
         var options = profile.Biomes
                       ?? throw new ArgumentException("The profile has no biomes section.", nameof(profile));
 
+        var originX = 0;
+        var originY = 0;
+        var worldWidth = width;
+        var worldHeight = height;
+        var tiled = false;
+        if (placement is { } p)
+        {
+            p.Validate(width, height);
+            if (!p.IsFootprintWorld(width, height))
+            {
+                originX = p.OriginX;
+                originY = p.OriginY;
+                worldWidth = p.WorldWidth;
+                worldHeight = p.WorldHeight;
+                tiled = true;
+            }
+        }
+
         var temperature = ClimateField(width, height,
-            SeedDerivation.DeriveSubSeed(seed, "BiomeTemp"), TemperatureWavelength);
+            SeedDerivation.DeriveSubSeed(seed, "BiomeTemp"), TemperatureWavelength,
+            originX, originY, worldWidth, worldHeight, tiled);
         var moisture = ClimateField(width, height,
-            SeedDerivation.DeriveSubSeed(seed, "BiomeMoist"), MoistureWavelength);
+            SeedDerivation.DeriveSubSeed(seed, "BiomeMoist"), MoistureWavelength,
+            originX, originY, worldWidth, worldHeight, tiled);
 
         if (layout?.TemperatureBias is { } temperatureBias)
         {
@@ -377,34 +397,65 @@ public sealed class BiomeStage
     }
 
     /// <summary>
+    ///     Stride in blocks of the world-wide climate range scan used to normalize tiled
+    ///     worlds. Deterministic in world coordinates, so every footprint of the same world
+    ///     computes the same range.
+    /// </summary>
+    private const int ClimateRangeStride = 16;
+
+    /// <summary>
     ///     Samples an fBm climate field normalized to [0, 1] over the observed range.
     /// </summary>
     /// <param name="width">Footprint width in blocks.</param>
     /// <param name="height">Footprint height in blocks.</param>
     /// <param name="seed">Sub-seed of the field.</param>
     /// <param name="wavelength">Wavelength of the base octave in blocks.</param>
+    /// <param name="originX">World X origin of the footprint.</param>
+    /// <param name="originY">World Y origin of the footprint.</param>
+    /// <param name="worldWidth">World extent along X.</param>
+    /// <param name="worldHeight">World extent along Y.</param>
+    /// <param name="tiled">Whether to sample and normalize in world space (tiled world)
+    ///     rather than footprint-local space.</param>
     /// <returns>Normalized field in [0, 1].</returns>
-    private static float[,] ClimateField(int width, int height, ulong seed, float wavelength)
+    private static float[,] ClimateField(int width, int height, ulong seed, float wavelength,
+        int originX = 0, int originY = 0, int worldWidth = 0, int worldHeight = 0,
+        bool tiled = false)
     {
         var noise = new SeededNoise(seed);
         var raw = new float[width, height];
         Parallel.For(0, height, y =>
         {
+            var worldY = originY + y;
             for (var x = 0; x < width; ++x)
             {
-                raw[x, y] = noise.Fbm(x, y, wavelength, FieldOctaves);
+                raw[x, y] = noise.Fbm(originX + x, worldY, wavelength, FieldOctaves);
             }
         });
 
         var min = float.MaxValue;
         var max = float.MinValue;
-        for (var y = 0; y < height; ++y)
+        if (tiled)
         {
-            for (var x = 0; x < width; ++x)
+            for (var y = 0; y < worldHeight; y += ClimateRangeStride)
             {
-                var value = raw[x, y];
-                if (value < min) min = value;
-                if (value > max) max = value;
+                for (var x = 0; x < worldWidth; x += ClimateRangeStride)
+                {
+                    var value = noise.Fbm(x, y, wavelength, FieldOctaves);
+                    if (value < min) min = value;
+                    if (value > max) max = value;
+                }
+            }
+        }
+        else
+        {
+            for (var y = 0; y < height; ++y)
+            {
+                for (var x = 0; x < width; ++x)
+                {
+                    var value = raw[x, y];
+                    if (value < min) min = value;
+                    if (value > max) max = value;
+                }
             }
         }
 

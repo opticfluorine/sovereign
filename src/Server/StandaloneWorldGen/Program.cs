@@ -71,7 +71,8 @@ public static class Program
         Console.Error.WriteLine("""
             usage:
               StandaloneWorldGen plan    --profile-dir DIR --profile NAME --seed N
-                                         [--origin X,Y] --out DIR
+                                         [--origin X,Y] [--world-size W,H] [--seam-margin]
+                                         --out DIR
                                          [--max-dimension PX] [--no-anchor-overlay]
                                          [--entrances N]
               StandaloneWorldGen inspect --staging DIR --center X,Y --z MIN,MAX
@@ -86,6 +87,15 @@ public static class Program
 
             plan     runs the full pipeline and writes segments/, preview PNGs, and
                      plan.json to --out (created; must not already exist).
+                     --world-size W,H marks the footprint as one tile of a larger
+                     tiled world at --origin: terrain and climate fields are sampled in
+                     world coordinates with a shared world-wide normalization range and
+                     the edge margin applies only at the world border, so adjacent
+                     footprints join seamlessly. The default is a single-tile world.
+                     --seam-margin additionally applies the edge margin at the footprint's
+                     own edges even where they are interior seams (each tile keeps its
+                     own ocean frame; water channel at the seam).
+                     The segments always register at --origin in world coordinates.
             inspect  renders, from a staging directory produced by plan or by the
                      server's /worldgen command: planes.png (a contact sheet whose
                      first tile is the top-down surface view, followed by horizontal
@@ -157,6 +167,21 @@ public static class Program
             originY = int.Parse(parts[1]);
         }
 
+        WorldPlacement? placement = null;
+        if (options.TryGetValue("world-size", out var worldParts))
+        {
+            var parts = worldParts.Split(',',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length != 2) throw new ArgumentException("--world-size takes two numbers: W,H");
+            placement = new WorldPlacement(originX, originY, int.Parse(parts[0]),
+                int.Parse(parts[1]), options.ContainsKey("seam-margin"));
+        }
+        else if (options.ContainsKey("seam-margin"))
+        {
+            Console.Error.WriteLine("error: --seam-margin requires --world-size.");
+            return 1;
+        }
+
         if (options.TryGetValue("max-dimension", out var maxDim))
         {
             profile.Preview ??= new PreviewOptions();
@@ -187,7 +212,7 @@ public static class Program
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var plan = new WorldGenPipeline().Plan(profile, profileName, seed,
             originX, originY, Path.Combine(output, "preview.png"), output,
-            resolved, phase => Console.Error.WriteLine($"  {phase}"));
+            resolved, phase => Console.Error.WriteLine($"  {phase}"), default, placement);
         watch.Stop();
 
         WriteManifest(output, plan, resolved);
@@ -209,6 +234,7 @@ public static class Program
             plan.ProfileName,
             plan.OriginX,
             plan.OriginY,
+            Placement = plan.Placement,
             Width = plan.Profile.Width,
             Height = plan.Profile.Height,
             MinZ = plan.Profile.BedrockZ,

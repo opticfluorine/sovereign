@@ -83,6 +83,13 @@ public sealed class WorldGenCommitRunner
     /// <param name="senderEntityId">Entity ID of the committing player.</param>
     public void BeginCommit(ulong? seed, bool force, ulong senderEntityId)
     {
+        var tiled = services.StagedTiledPlan;
+        if (tiled is not null)
+        {
+            BeginTiledCommit(tiled, seed, force, senderEntityId);
+            return;
+        }
+
         var (plan, contained) = FindStagedPlan(seed, senderEntityId);
         if (plan is null) return;
 
@@ -107,6 +114,13 @@ public sealed class WorldGenCommitRunner
     /// <param name="senderEntityId">Entity ID of the committing player.</param>
     public void BeginReplace(ulong stagedSeed, ulong oldSeed, bool force, ulong senderEntityId)
     {
+        var tiled = services.StagedTiledPlan;
+        if (tiled is not null)
+        {
+            BeginTiledReplace(tiled, stagedSeed, oldSeed, force, senderEntityId);
+            return;
+        }
+
         var plan = services.LastCompletedPlan;
         if (plan is null || !Directory.Exists(plan.StagingDirectory))
         {
@@ -139,6 +153,346 @@ public sealed class WorldGenCommitRunner
         }
 
         BeginWrite(plan, old, force, senderEntityId, "replace");
+    }
+
+    /// <summary>
+    ///     Begins committing the staged tiled plan.
+    /// </summary>
+    /// <param name="tiled">Staged tiled plan.</param>
+    /// <param name="seed">Expected seed of the staged plan, or null to skip the check.</param>
+    /// <param name="force">Whether to proceed despite subscribed players.</param>
+    /// <param name="senderEntityId">Entity ID of the committing player.</param>
+    private void BeginTiledCommit(WorldGenTiledPlan tiled, ulong? seed, bool force,
+        ulong senderEntityId)
+    {
+        if (stateManager.JobStatus != WorldGenerationJobStatus.Idle)
+        {
+            chat.SendSystemMessage(
+                "A world generation job is already running; use /worldgen status for progress.",
+                senderEntityId);
+            return;
+        }
+
+        if (seed is not null && seed != tiled.Seed)
+        {
+            Refuse(senderEntityId,
+                $"No staged plan with seed {seed}; the staged plan has seed {tiled.Seed}.");
+            return;
+        }
+
+        var (error, contained) = ClassifyStagedFootprint(tiled.WorldOriginX, tiled.WorldOriginY,
+            tiled.WorldWidth, tiled.WorldHeight);
+        if (error is not null)
+        {
+            Refuse(senderEntityId, error);
+            return;
+        }
+
+        if (contained is not null)
+        {
+            Refuse(senderEntityId,
+                $"Commit refused: the footprint fully contains registered world {contained.Seed} " +
+                $"at ({contained.OriginX}, {contained.OriginY}). Use /worldgen replace {tiled.Seed} " +
+                $"{contained.Seed} instead.");
+            return;
+        }
+
+        BeginTiledWrite(tiled, null, force, senderEntityId, "commit");
+    }
+
+    /// <summary>
+    ///     Begins committing the staged tiled plan, replacing a registered world whose
+    ///     footprint it fully contains.
+    /// </summary>
+    /// <param name="tiled">Staged tiled plan.</param>
+    /// <param name="stagedSeed">Expected seed of the staged plan.</param>
+    /// <param name="oldSeed">Seed of the registered world to replace.</param>
+    /// <param name="force">Whether to proceed despite subscribed players.</param>
+    /// <param name="senderEntityId">Entity ID of the committing player.</param>
+    private void BeginTiledReplace(WorldGenTiledPlan tiled, ulong stagedSeed, ulong oldSeed,
+        bool force, ulong senderEntityId)
+    {
+        if (stateManager.JobStatus != WorldGenerationJobStatus.Idle)
+        {
+            chat.SendSystemMessage(
+                "A world generation job is already running; use /worldgen status for progress.",
+                senderEntityId);
+            return;
+        }
+
+        if (tiled.Seed != stagedSeed)
+        {
+            Refuse(senderEntityId,
+                $"No staged plan with seed {stagedSeed}; the staged plan has seed {tiled.Seed}.");
+            return;
+        }
+
+        var old = registryStore.LoadWorlds().FirstOrDefault(entry => entry.Seed == oldSeed);
+        if (old is null)
+        {
+            Refuse(senderEntityId, $"No registered world with seed {oldSeed}.");
+            return;
+        }
+
+        var relation = WorldGenWorldRegistry.Classify(old, tiled.WorldOriginX, tiled.WorldOriginY,
+            tiled.WorldWidth, tiled.WorldHeight);
+        if (relation != WorldGenFootprintRelation.Contains)
+        {
+            Refuse(senderEntityId,
+                $"Replace refused: the staged footprint does not fully contain registered " +
+                $"world {oldSeed} at ({old.OriginX}, {old.OriginY}).");
+            return;
+        }
+
+        BeginTiledWrite(tiled, old, force, senderEntityId, "replace");
+    }
+
+    /// <summary>
+    ///     Classifies the staged world footprint against the registry: a straddling world is
+    ///     refused outright; a contained registered world is returned so the caller can
+    ///     demand an explicit replace.
+    /// </summary>
+    /// <param name="originX">World X coordinate of the footprint origin.</param>
+    /// <param name="originY">World Y coordinate of the footprint origin.</param>
+    /// <param name="width">Footprint width in blocks.</param>
+    /// <param name="height">Footprint height in blocks.</param>
+    /// <returns>Refusal message (if straddling) and the contained world (if any).</returns>
+    private (string? Error, WorldGenRegistryEntry? Contained) ClassifyStagedFootprint(int originX,
+        int originY, int width, int height)
+    {
+        foreach (var world in registryStore.LoadWorlds())
+        {
+            var relation = WorldGenWorldRegistry.Classify(world, originX, originY, width, height);
+            switch (relation)
+            {
+                case WorldGenFootprintRelation.Straddles:
+                    return ($"Commit refused: the footprint straddles registered world " +
+                        $"{world.Seed} at ({world.OriginX}, {world.OriginY}).", null);
+                case WorldGenFootprintRelation.Contains:
+                    return (null, world);
+            }
+        }
+
+        return (null, null);
+    }
+
+    /// <summary>
+    ///     Validates the staged tiled plan: exact partition coverage, intact staging
+    ///     directories, and the player interlock; then starts the background write.
+    /// </summary>
+    /// <param name="tiled">Staged tiled plan.</param>
+    /// <param name="replacedWorld">Registered world to replace, or null.</param>
+    /// <param name="force">Whether to proceed despite subscribed players.</param>
+    /// <param name="senderEntityId">Entity ID of the committing player.</param>
+    /// <param name="verb">Command verb for progress replies.</param>
+    private void BeginTiledWrite(WorldGenTiledPlan tiled, WorldGenRegistryEntry? replacedWorld,
+        bool force, ulong senderEntityId, string verb)
+    {
+        lock (jobLock)
+        {
+            if (stateManager.JobStatus != WorldGenerationJobStatus.Idle)
+            {
+                chat.SendSystemMessage(
+                    "A world generation job is already running; use /worldgen status for progress.",
+                    senderEntityId);
+                return;
+            }
+
+            var tiles = tiled.TilesSnapshot();
+            if (tiles.Count == 0)
+            {
+                Refuse(senderEntityId,
+                    "Commit refused: the staged tiled plan has no tiles; add tiles with " +
+                    "/worldgen tile add before committing.");
+                return;
+            }
+
+            if (tiled.HasOverlap())
+            {
+                Refuse(senderEntityId, "Commit refused: staged tiles overlap.");
+                return;
+            }
+
+            var uncovered = tiled.UncoveredRectangles();
+            if (uncovered.Count > 0)
+            {
+                var shown = uncovered.Take(8)
+                    .Select(r => $"({r.X},{r.Y})-({r.X + r.Width - 1},{r.Y + r.Height - 1})");
+                var more = uncovered.Count > 8
+                    ? $" and {uncovered.Count - 8} more"
+                    : "";
+                Refuse(senderEntityId,
+                    $"Commit refused: staged tiles cover {100.0 * tiled.CoverageFraction():F1}% " +
+                    $"of world {tiled.WorldWidth}x{tiled.WorldHeight}; uncovered (relative to " +
+                    $"world origin): {string.Join(", ", shown)}{more}.");
+                return;
+            }
+
+            foreach (var tile in tiles)
+            {
+                if (Directory.Exists(tile.Plan.StagingDirectory)) continue;
+
+                Refuse(senderEntityId,
+                    $"Commit refused: staged tile ({tile.OriginX}, {tile.OriginY}) is missing " +
+                    "its staging directory; re-add the tile.");
+                return;
+            }
+
+            // Player interlock across every tile footprint.
+            var (subscriberCount, exampleSegment) = CountTiledFootprintSubscribers(tiles);
+            if (subscriberCount > 0 && !force)
+            {
+                Refuse(senderEntityId,
+                    $"Commit refused: {subscriberCount} player(s) are subscribed to segments " +
+                    $"inside the footprint (example: segment ({exampleSegment.X}, " +
+                    $"{exampleSegment.Y}, {exampleSegment.Z})). Use --force to proceed.");
+                return;
+            }
+
+            var replaceNote = replacedWorld is not null
+                ? $" Replacing world {replacedWorld.Seed}."
+                : "";
+            var forceNote = subscriberCount > 0
+                ? $" {subscriberCount} subscribed player(s) inside the footprint were overridden."
+                : "";
+            stateManager.BeginJob(WorldGenerationJobStatus.Committing, "commit starting");
+            chat.SendSystemMessage(
+                $"World generation {verb} started: seed {tiled.Seed}, world {tiled.WorldWidth}x" +
+                $"{tiled.WorldHeight} at ({tiled.WorldOriginX}, {tiled.WorldOriginY}), " +
+                $"{tiles.Count} tile(s).{replaceNote}{forceNote}", senderEntityId);
+
+            var token = stateManager.JobCancellationToken;
+            Task.Run(() => RunTiledCommit(tiled, tiles, replacedWorld, senderEntityId, token));
+        }
+    }
+
+    /// <summary>
+    ///     Runs the tiled commit on a background task: writes each tile's staging directory in
+    ///     turn, appends one registry record for the whole world, unloads segments, and
+    ///     reports the combined statistics.
+    /// </summary>
+    /// <param name="tiled">Staged tiled plan.</param>
+    /// <param name="tiles">Snapshot of the tiles to write.</param>
+    /// <param name="replacedWorld">Registered world to replace, or null.</param>
+    /// <param name="senderEntityId">Entity ID of the committing player.</param>
+    /// <param name="token">Cancellation token of the job slot.</param>
+    private void RunTiledCommit(WorldGenTiledPlan tiled, IReadOnlyList<WorldGenStagedTile> tiles,
+        WorldGenRegistryEntry? replacedWorld, ulong senderEntityId, CancellationToken token)
+    {
+        try
+        {
+            var progressChat = new ProgressChat(stateManager, chat, senderEntityId);
+            var segments = 0;
+            var decorations = 0;
+            var deleted = 0;
+            var clock = Stopwatch.StartNew();
+            for (var i = 0; i < tiles.Count; ++i)
+            {
+                var index = i;
+                var stats = writer.Execute(new WorldGenCommitRequest
+                {
+                    StagingDirectory = tiles[i].Plan.StagingDirectory,
+                    BatchSize = options.CommitBatchSize,
+                    ReplaceWorld = index == 0 ? replacedWorld : null,
+                    Progress = (done, total) =>
+                        progressChat.OnTileProgress(index, tiles.Count, done, total),
+                    Phase = progressChat.OnPhase,
+                    CancellationToken = token
+                });
+                segments += stats.SegmentsWritten;
+                decorations += stats.DecorationsCreated;
+                deleted += stats.DecorationsDeleted;
+            }
+
+            clock.Stop();
+
+            var profiles = tiles.Select(t => t.ProfileName).Distinct().ToList();
+            registryStore.AppendWorld(new WorldGenRegistryEntry
+            {
+                Seed = tiled.Seed,
+                Profile = profiles.Count == 1
+                    ? profiles[0]
+                    : WorldGenRegistryEntry.MixedTiledProfile,
+                OriginX = tiled.WorldOriginX,
+                OriginY = tiled.WorldOriginY,
+                Width = tiled.WorldWidth,
+                Height = tiled.WorldHeight,
+                MinSegmentZ = tiles.Min(t => SegmentAssembler.SegmentZRange(t.Plan.Profile).MinSegmentZ),
+                MaxSegmentZ = tiles.Max(t => SegmentAssembler.SegmentZRange(t.Plan.Profile).MaxSegmentZ),
+                CommittedAtUtc = DateTime.UtcNow,
+                EdgeMarginOnSeams = tiled.EdgeMarginOnSeams,
+                Tiles = tiles.Select(t => new WorldGenRegistryTile
+                {
+                    Profile = t.ProfileName,
+                    OriginX = t.OriginX,
+                    OriginY = t.OriginY,
+                    Width = t.Width,
+                    Height = t.Height
+                }).ToList()
+            });
+
+            var segmentsToUnload = new List<GridPosition>();
+            foreach (var tile in tiles)
+            {
+                segmentsToUnload.AddRange(FootprintSegments(tile.Plan));
+            }
+
+            worldController.UnloadWorldSegments(eventSender, segmentsToUnload);
+            foreach (var tile in tiles)
+            {
+                scratch.DeleteSessionDirectory(tile.Plan.StagingDirectory);
+            }
+
+            services.ClearStagedTiledPlan();
+            stateManager.EndJob("Commit complete");
+            chat.SendSystemMessage(
+                $"World generation committed: seed {tiled.Seed}; {tiles.Count} tile(s), " +
+                $"{segments} segments written, {decorations} decorations created" +
+                (deleted > 0 ? $", {deleted} replaced decorations deleted" : "") +
+                $" in {clock.ElapsedMilliseconds / 1000.0:F1} s.", senderEntityId);
+        }
+        catch (OperationCanceledException)
+        {
+            var phase = stateManager.LastStatusMessage ?? "commit";
+            logger.LogInformation("World generation commit aborted at {Phase} (seed {Seed}).",
+                phase, tiled.Seed);
+            stateManager.EndJob($"Commit aborted at {phase}");
+            chat.SendSystemMessage(
+                $"World generation commit aborted at {phase}; the batched writes are " +
+                "idempotent, so re-run /worldgen commit to finish.", senderEntityId);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "World generation commit failed (seed {Seed}).", tiled.Seed);
+            stateManager.EndJob($"Commit failed: {e.Message}");
+            chat.SendSystemMessage($"World generation commit failed: {e.Message}", senderEntityId);
+        }
+    }
+
+    /// <summary>
+    ///     Counts the distinct players subscribed to any segment inside any tile footprint.
+    /// </summary>
+    /// <param name="tiles">Tiles to scan.</param>
+    /// <returns>Distinct subscriber count and an example subscribed segment.</returns>
+    private (int Count, GridPosition Example) CountTiledFootprintSubscribers(
+        IReadOnlyList<WorldGenStagedTile> tiles)
+    {
+        var players = new HashSet<ulong>();
+        var example = GridPosition.Zero;
+        foreach (var tile in tiles)
+        {
+            var (minSegmentZ, maxSegmentZ) = SegmentAssembler.SegmentZRange(tile.Plan.Profile);
+            foreach (var segment in FootprintSegments(tile.Plan.OriginX, tile.Plan.OriginY,
+                         tile.Width, tile.Height, minSegmentZ, maxSegmentZ))
+            {
+                foreach (var player in subscriptionProbe.GetSubscribersForWorldSegment(segment))
+                {
+                    if (players.Add(player) && players.Count == 1) example = segment;
+                }
+            }
+        }
+
+        return (players.Count, example);
     }
 
     /// <summary>
@@ -229,7 +583,18 @@ public sealed class WorldGenCommitRunner
                 Height = plan.Profile.Height,
                 MinSegmentZ = SegmentAssembler.SegmentZRange(plan.Profile).MinSegmentZ,
                 MaxSegmentZ = SegmentAssembler.SegmentZRange(plan.Profile).MaxSegmentZ,
-                CommittedAtUtc = DateTime.UtcNow
+                CommittedAtUtc = DateTime.UtcNow,
+                Tiles = new[]
+                {
+                    new WorldGenRegistryTile
+                    {
+                        Profile = plan.ProfileName,
+                        OriginX = 0,
+                        OriginY = 0,
+                        Width = plan.Profile.Width,
+                        Height = plan.Profile.Height
+                    }
+                }
             });
 
             worldController.UnloadWorldSegments(eventSender, FootprintSegments(plan).ToList());
@@ -426,6 +791,37 @@ public sealed class WorldGenCommitRunner
             if (stateManager.JobStatus is WorldGenerationJobStatus.Idle
                 or WorldGenerationJobStatus.Cancelling) return;
             stateManager.SetJobStatus(WorldGenerationJobStatus.Committing, $"commit {phase}");
+        }
+
+        /// <summary>
+        ///     Called after each committed batch of one tile in a tiled commit. Progress is
+        ///     reported across the whole world (tile index combined with in-tile progress).
+        /// </summary>
+        /// <param name="tileIndex">Zero-based index of the tile being written.</param>
+        /// <param name="tileCount">Total number of tiles.</param>
+        /// <param name="completedBatches">Completed batches within the tile.</param>
+        /// <param name="totalBatches">Total batches within the tile.</param>
+        public void OnTileProgress(int tileIndex, int tileCount, int completedBatches,
+            int totalBatches)
+        {
+            if (totalBatches <= 0 || tileCount <= 0) return;
+
+            var status = stateManager.JobStatus;
+            if (status is WorldGenerationJobStatus.Idle
+                or WorldGenerationJobStatus.Cancelling) return;
+
+            var tilePercent = completedBatches * 100 / totalBatches;
+            var overall = (tileIndex * 100 + tilePercent) / tileCount;
+            stateManager.SetJobStatus(WorldGenerationJobStatus.Committing,
+                $"commit {overall}% ({phase})");
+            var milestone = overall / 25;
+            if (milestone > lastMilestone && overall < 100)
+            {
+                lastMilestone = milestone;
+                chat.SendSystemMessage(
+                    $"World generation commit {overall}% complete ({phase}) " +
+                    $"({clock.ElapsedMilliseconds / 1000.0:F1} s).", senderEntityId);
+            }
         }
 
         /// <summary>

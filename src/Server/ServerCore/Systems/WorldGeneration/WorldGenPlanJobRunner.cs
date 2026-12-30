@@ -142,6 +142,217 @@ public sealed class WorldGenPlanJobRunner
     }
 
     /// <summary>
+    ///     Begins a tiled plan: stages the seed, world extents, optional world-space origin,
+    ///     and seam margin policy. No job runs until tiles are added with
+    ///     <see cref="BeginTileAdd" />.
+    /// </summary>
+    /// <param name="seed">World generation seed shared by every tile.</param>
+    /// <param name="worldWidth">World extent along X in blocks.</param>
+    /// <param name="worldHeight">World extent along Y in blocks.</param>
+    /// <param name="origin">Origin of the tiled world in world space, or null for (0, 0).</param>
+    /// <param name="edgeMarginOnSeams">Whether the edge margin applies at every tile's own
+    ///     edges, interior seams included.</param>
+    /// <param name="senderEntityId">Entity to reply to.</param>
+    public void BeginTiledPlan(ulong seed, int worldWidth, int worldHeight, GridPosition? origin,
+        bool edgeMarginOnSeams, ulong senderEntityId)
+    {
+        lock (jobLock)
+        {
+            if (stateManager.JobStatus != WorldGenerationJobStatus.Idle)
+            {
+                chat.SendSystemMessage(
+                    "A world generation job is already running; use /worldgen status for progress.",
+                    senderEntityId);
+                return;
+            }
+
+            if (worldWidth <= 0 || worldHeight <= 0)
+            {
+                chat.SendSystemMessage(
+                    $"Tiled plan refused: world size {worldWidth}x{worldHeight} must be positive.",
+                    senderEntityId);
+                return;
+            }
+
+            var originX = origin?.X ?? 0;
+            var originY = origin?.Y ?? 0;
+            services.StageTiledPlan(new WorldGenTiledPlan
+            {
+                Seed = seed,
+                WorldOriginX = originX,
+                WorldOriginY = originY,
+                WorldWidth = worldWidth,
+                WorldHeight = worldHeight,
+                EdgeMarginOnSeams = edgeMarginOnSeams
+            });
+
+            chat.SendSystemMessage(
+                $"Tiled plan started: seed {seed}, world {worldWidth}x{worldHeight} at " +
+                $"({originX}, {originY})" + (edgeMarginOnSeams ? ", seam margin on" : "") +
+                ". Add tiles with /worldgen tile add --profile <name> --at <x>,<y>.",
+                senderEntityId);
+        }
+    }
+
+    /// <summary>
+    ///     Begins planning one tile of the staged tiled plan at the given origin relative to
+    ///     the tiled world's origin. The tile footprint must fit the world and must not
+    ///     overlap a placed tile, except that an identical origin replaces the placed tile
+    ///     once the new tile plans successfully.
+    /// </summary>
+    /// <param name="profileName">Tile profile name, or null for the default profile.</param>
+    /// <param name="relativeX">Tile origin X relative to the tiled world's origin.</param>
+    /// <param name="relativeY">Tile origin Y relative to the tiled world's origin.</param>
+    /// <param name="senderEntityId">Entity to reply to.</param>
+    public void BeginTileAdd(string? profileName, int relativeX, int relativeY,
+        ulong senderEntityId)
+    {
+        lock (jobLock)
+        {
+            if (stateManager.JobStatus != WorldGenerationJobStatus.Idle)
+            {
+                chat.SendSystemMessage(
+                    "A world generation job is already running; use /worldgen status for progress.",
+                    senderEntityId);
+                return;
+            }
+
+            var tiled = services.StagedTiledPlan;
+            if (tiled is null)
+            {
+                chat.SendSystemMessage(
+                    "Tile add refused: no tiled plan is staged; start one with " +
+                    "/worldgen plan <seed> --world-size <w>,<h>.", senderEntityId);
+                return;
+            }
+
+            var name = profileName ?? DefaultProfileName;
+            stateManager.BeginJob(WorldGenerationJobStatus.Planning, $"Loading profile \"{name}\"");
+
+            WorldGenProfile profile;
+            try
+            {
+                profile = profileLoader.Load(name);
+            }
+            catch (ProfileLoadException e)
+            {
+                stateManager.EndJob("Profile load failed");
+                chat.SendSystemMessage($"Worldgen plan failed: {e.Message}", senderEntityId);
+                return;
+            }
+
+            if (!ValidateProfile(profile, senderEntityId)) return;
+
+            WorldGenResolvedTemplates resolvedTemplates;
+            try
+            {
+                resolvedTemplates = templateResolver.Resolve(profile, name);
+            }
+            catch (WorldGenTemplateResolutionException e)
+            {
+                stateManager.EndJob("Template resolution failed");
+                chat.SendSystemMessage($"Worldgen plan failed: {e.Message}", senderEntityId);
+                return;
+            }
+
+            if (relativeX < 0 || relativeY < 0
+                || relativeX + profile.Width > tiled.WorldWidth
+                || relativeY + profile.Height > tiled.WorldHeight)
+            {
+                stateManager.EndJob("Tile add refused");
+                chat.SendSystemMessage(
+                    $"Tile add refused: footprint {profile.Width}x{profile.Height} at " +
+                    $"({relativeX}, {relativeY}) does not fit world " +
+                    $"{tiled.WorldWidth}x{tiled.WorldHeight}.", senderEntityId);
+                return;
+            }
+
+            foreach (var placed in tiled.TilesSnapshot())
+            {
+                var overlaps = relativeX < placed.OriginX + placed.Width
+                               && placed.OriginX < relativeX + profile.Width
+                               && relativeY < placed.OriginY + placed.Height
+                               && placed.OriginY < relativeY + profile.Height;
+                if (!overlaps) continue;
+                if (placed.OriginX == relativeX && placed.OriginY == relativeY) continue;
+
+                var ix0 = Math.Max(relativeX, placed.OriginX);
+                var iy0 = Math.Max(relativeY, placed.OriginY);
+                var ix1 = Math.Min(relativeX + profile.Width, placed.OriginX + placed.Width) - 1;
+                var iy1 = Math.Min(relativeY + profile.Height, placed.OriginY + placed.Height) - 1;
+                stateManager.EndJob("Tile add refused");
+                chat.SendSystemMessage(
+                    $"Tile add refused: {profile.Width}x{profile.Height} at ({relativeX}, " +
+                    $"{relativeY}) overlaps placed tile at ({placed.OriginX}, {placed.OriginY}) " +
+                    $"[{placed.Width}x{placed.Height}] over ({ix0},{iy0})-({ix1},{iy1}). " +
+                    $"Remove it first with /worldgen tile remove --at {placed.OriginX},{placed.OriginY}.",
+                    senderEntityId);
+                return;
+            }
+
+            var worldX = tiled.WorldOriginX + relativeX;
+            var worldY = tiled.WorldOriginY + relativeY;
+            var placement = new WorldPlacement(worldX, worldY, tiled.WorldWidth,
+                tiled.WorldHeight, tiled.EdgeMarginOnSeams);
+            var previewPath = scratch.ResolvePreviewPath(tiled.Seed);
+            var stagingDirectory = scratch.CreateSessionDirectory(tiled.Seed);
+
+            stateManager.SetJobStatus(WorldGenerationJobStatus.Planning, "Starting generation");
+            chat.SendSystemMessage(
+                $"World generation started: seed {tiled.Seed}, profile \"{name}\", tile " +
+                $"({relativeX}, {relativeY}) of world {tiled.WorldWidth}x{tiled.WorldHeight}.",
+                senderEntityId);
+
+            var token = stateManager.JobCancellationToken;
+            Task.Run(() => RunJob(tiled.Seed, name, profile, worldX, worldY, previewPath,
+                stagingDirectory, resolvedTemplates, senderEntityId, token,
+                placement, tiled, relativeX, relativeY));
+        }
+    }
+
+    /// <summary>
+    ///     Removes one placed tile from the staged tiled plan and deletes its staging
+    ///     directory.
+    /// </summary>
+    /// <param name="relativeX">Tile origin X relative to the tiled world's origin.</param>
+    /// <param name="relativeY">Tile origin Y relative to the tiled world's origin.</param>
+    /// <param name="senderEntityId">Entity to reply to.</param>
+    public void BeginTileRemove(int relativeX, int relativeY, ulong senderEntityId)
+    {
+        lock (jobLock)
+        {
+            if (stateManager.JobStatus != WorldGenerationJobStatus.Idle)
+            {
+                chat.SendSystemMessage(
+                    "A world generation job is already running; use /worldgen status for progress.",
+                    senderEntityId);
+                return;
+            }
+
+            var tiled = services.StagedTiledPlan;
+            if (tiled is null)
+            {
+                chat.SendSystemMessage(
+                    "Tile remove refused: no tiled plan is staged; start one with " +
+                    "/worldgen plan <seed> --world-size <w>,<h>.", senderEntityId);
+                return;
+            }
+
+            if (!tiled.Remove(relativeX, relativeY, out var removed) || removed is null)
+            {
+                chat.SendSystemMessage($"No staged tile at ({relativeX}, {relativeY}).",
+                    senderEntityId);
+                return;
+            }
+
+            scratch.DeleteSessionDirectory(removed.Plan.StagingDirectory);
+            chat.SendSystemMessage(
+                $"Removed tile ({relativeX}, {relativeY}) ({removed.ProfileName}) from tiled " +
+                $"plan; {tiled.TilesSnapshot().Count} tile(s) remain.", senderEntityId);
+        }
+    }
+
+    /// <summary>
     ///     Validates a profile, reporting each issue to the sender. Errors abort the job.
     /// </summary>
     /// <param name="profile">Profile to validate.</param>
@@ -179,10 +390,17 @@ public sealed class WorldGenPlanJobRunner
     ///     template entity set.</param>
     /// <param name="senderEntityId">Entity to reply to.</param>
     /// <param name="token">Cancellation token of the job slot.</param>
+    /// <param name="placement">Tiled-world placement of the footprint, or null for a
+    ///     single-tile plan.</param>
+    /// <param name="tiledPlan">Staged tiled plan the tile belongs to, or null for a
+    ///     single-tile plan.</param>
+    /// <param name="relativeX">Tile origin X relative to the tiled world's origin.</param>
+    /// <param name="relativeY">Tile origin Y relative to the tiled world's origin.</param>
     private void RunJob(ulong seed, string profileName, WorldGenProfile profile, int originX, int originY,
         string previewPath, string stagingDirectory,
         WorldGenResolvedTemplates resolvedTemplates, ulong senderEntityId,
-        CancellationToken token)
+        CancellationToken token, WorldPlacement? placement = null,
+        WorldGenTiledPlan? tiledPlan = null, int relativeX = 0, int relativeY = 0)
     {
         try
         {
@@ -196,7 +414,7 @@ public sealed class WorldGenPlanJobRunner
                     {
                         stateManager.SetJobStatus(WorldGenerationJobStatus.Planning, phase);
                     }
-                }, token);
+                }, token, placement);
             WritePlanManifest(plan);
 
             // Send the completion reply before recording the plan: waiters use the recorded
@@ -206,6 +424,29 @@ public sealed class WorldGenPlanJobRunner
             foreach (var cavePreviewPath in plan.CavePreviewPaths)
             {
                 reply += "\nPreview: " + cavePreviewPath;
+            }
+
+            if (tiledPlan is not null)
+            {
+                reply = $"Tile ({relativeX}, {relativeY}) of world {tiledPlan.WorldWidth}x" +
+                    $"{tiledPlan.WorldHeight} planned (profile \"{profileName}\").\n" + reply;
+                chat.SendSystemMessage(reply, senderEntityId);
+                stateManager.EndJob("Tile complete");
+                var replaced = services.RecordCompletedTile(tiledPlan, new WorldGenStagedTile
+                {
+                    OriginX = relativeX,
+                    OriginY = relativeY,
+                    Width = profile.Width,
+                    Height = profile.Height,
+                    ProfileName = profileName,
+                    Plan = plan
+                });
+                if (replaced is not null)
+                {
+                    scratch.DeleteSessionDirectory(replaced.Plan.StagingDirectory);
+                }
+
+                return;
             }
 
             chat.SendSystemMessage(reply, senderEntityId);

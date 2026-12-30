@@ -53,6 +53,12 @@ public sealed class WorldGenPlan
     public required int OriginY { get; init; }
 
     /// <summary>
+    ///     Placement of the footprint inside a larger tiled world, or null when the
+    ///     footprint is the whole world.
+    /// </summary>
+    public WorldPlacement? Placement { get; init; }
+
+    /// <summary>
     ///     Profile template names resolved against the live template entity set.
     /// </summary>
     public required WorldGenResolvedTemplates ResolvedTemplates { get; init; }
