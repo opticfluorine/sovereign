@@ -104,9 +104,13 @@ public class TestWorldGenPipeline
     ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
     ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
     ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the edge-falloff margin: a multiplicative, noise-wobbled
+    ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
+    ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
+    ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "1CA355DF06A0304FF03AB864CD87126CBED049A2EE06FB40696EB915D0E7711D";
+        "C31C3E77312F4FEC601ECC8C9966F83E654DBD8833D44DA6DDB3A1260B39833C";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -145,9 +149,13 @@ public class TestWorldGenPipeline
     ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
     ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
     ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the edge-falloff margin: a multiplicative, noise-wobbled
+    ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
+    ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
+    ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "815E236BABBE668E47D38C74B0BCEFE4BB2C200BA53062F9DF6D353DD5B59054";
+        "72D991A8612A3D8602A254F830129055BBF14A244E94934DAD7D7BC893D0B9B7";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -186,9 +194,13 @@ public class TestWorldGenPipeline
     ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
     ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
     ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the edge-falloff margin: a multiplicative, noise-wobbled
+    ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
+    ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
+    ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "B50D6E356EE0556EE35FB8A1E52E72B225619D14312EBA0FC89DFD4ED5FCE8D0";
+        "1779CEFF1DC6C93F50F7E4C40FB2C85E1D02C9E4E0C64062E3A54EF5E0F672D3";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -952,9 +964,13 @@ public class TestWorldGenPipeline
     ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
     ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
     ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the edge-falloff margin: a multiplicative, noise-wobbled
+    ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
+    ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
+    ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "668551023FB47949DD7E3623E6D85B2558E80EA8D614012D4AAC3F656A23EFDA";
+        "1F4A426B72176BF13DA71DFF8240B4DD53146E36C58027203DD6B034BF98EC38";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -992,9 +1008,13 @@ public class TestWorldGenPipeline
     ///     (a lake, or an ocean cell whose floor lies below sea level), crosses dry
     ///     ocean-class shelf to reach it, and the diagonal terminal step stamps its corner
     ///     so every river component touches a wet sink cardinally. x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the edge-falloff margin: a multiplicative, noise-wobbled
+    ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
+    ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
+    ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "20BAF1452DD704A1C7800D6F253C996671C5485C0B1B8BFA729C35323564AB51";
+        "ABF884B32DC5C272F8F7303952817FD359354DBEA46683393B9ED33EFB94009A";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()
@@ -1194,9 +1214,13 @@ public class TestWorldGenPipeline
     ///     fBm (wavelength 160 blocks) on top of the swell and the deviation rises to four
     ///     blocks, which changes the floor shading in the preview.
     ///     x64 Debian, .NET 10.0.116.
+    ///     Regenerated for the edge-falloff margin: a multiplicative, noise-wobbled
+    ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
+    ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
+    ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "71FF588C2B5D6A9B00677CF96CA8CB9107231D69242647732FEC1BF6DD3211B8";
+        "3A04F0C561A0BBB6BB2568FA287AF5F3A4EBF2324A7DE13BDF94886DC9496432";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()

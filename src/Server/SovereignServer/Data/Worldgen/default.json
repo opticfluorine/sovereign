@@ -31,7 +31,7 @@
     "continentalnessOctaves": 6,
     "warpAmplitudeInner": 0.35,
     "warpAmplitudeOuter": 0.40,
-    "thresholds": { "ocean": 0.32, "coast": 0.40, "inland": 0.52 },
+    "thresholds": { "ocean": 0.24, "coast": 0.30, "inland": 0.42 },
     "maxStraightRiverRun": 96
   },
   "biomes": {
