@@ -149,6 +149,8 @@ public sealed class TerrainFieldStack
         var originY = 0;
         var worldWidth = width;
         var worldHeight = height;
+        var worldOriginX = 0;
+        var worldOriginY = 0;
         var tiled = false;
         if (placement is { } p)
         {
@@ -159,6 +161,8 @@ public sealed class TerrainFieldStack
                 originY = p.OriginY;
                 worldWidth = p.WorldWidth;
                 worldHeight = p.WorldHeight;
+                worldOriginX = p.WorldOriginX;
+                worldOriginY = p.WorldOriginY;
                 tiled = true;
             }
         }
@@ -199,7 +203,8 @@ public sealed class TerrainFieldStack
 
         var seamMargin = tiled && placement is { EdgeMarginOnSeams: true };
         ApplyEdgeFalloff(continentalness, warpNoise, width, height, maxDimension,
-            terrain.Thresholds.Ocean, originX, originY, worldWidth, worldHeight, seamMargin);
+            terrain.Thresholds.Ocean, originX, originY, worldWidth, worldHeight,
+            worldOriginX, worldOriginY, seamMargin);
 
         return new TerrainFields
         {
@@ -373,11 +378,14 @@ public sealed class TerrainFieldStack
     /// <param name="worldWidth">World extent along X; the margin applies only at this
     ///     border, so interior seams of a tiled world stay at full continentalness.</param>
     /// <param name="worldHeight">World extent along Y.</param>
+    /// <param name="worldOriginX">World X coordinate of the tiled world's low corner; the
+    ///     non-seam margin measures distance to the world border in this coordinate space.</param>
+    /// <param name="worldOriginY">World Y coordinate of the tiled world's low corner.</param>
     /// <param name="seamMargin">When true, the margin is additionally applied at the
     ///     footprint's own edges even where they are interior seams of the world.</param>
     private static void ApplyEdgeFalloff(float[,] continentalness, SeededNoise warpNoise,
         int width, int height, int maxDimension, float oceanThreshold, int originX, int originY,
-        int worldWidth, int worldHeight, bool seamMargin)
+        int worldWidth, int worldHeight, int worldOriginX, int worldOriginY, bool seamMargin)
     {
         var wobbleWavelength = EdgeWobbleWavelengthFactor * maxDimension;
         var borderScale = EdgeBorderScaleFactor * oceanThreshold;
@@ -389,7 +397,8 @@ public sealed class TerrainFieldStack
             {
                 var worldX = originX + x;
                 var scale = EdgeScale(warpNoise, worldX, worldY, x, y, width, height,
-                    worldWidth, worldHeight, wobbleWavelength, borderScale, seamMargin);
+                    worldWidth, worldHeight, worldOriginX, worldOriginY, wobbleWavelength,
+                    borderScale, seamMargin);
                 continentalness[x, y] *= scale;
             }
         });
@@ -442,8 +451,12 @@ public sealed class TerrainFieldStack
     /// <param name="width">Footprint width; margin and band widths are fractions of the
     ///     footprint, not of the world.</param>
     /// <param name="height">Footprint height.</param>
-    /// <param name="worldWidth">World extent along X.</param>
-    /// <param name="worldHeight">World extent along Y.</param>
+    /// <param name="worldWidth">World extent along X, in world-relative blocks.</param>
+    /// <param name="worldHeight">World extent along Y, in world-relative blocks.</param>
+    /// <param name="worldOriginX">World X coordinate of the tiled world's low corner;
+    ///     the non-seam margin measures distance to the world border in world-relative
+    ///     coordinates (worldX − this origin).</param>
+    /// <param name="worldOriginY">World Y coordinate of the tiled world's low corner.</param>
     /// <param name="wobbleWavelength">Wavelength of the margin wobble in blocks.</param>
     /// <param name="borderScale">Scale applied at the border and throughout the guaranteed
     ///     margin.</param>
@@ -453,14 +466,17 @@ public sealed class TerrainFieldStack
     /// <returns>Scale factor in [borderScale, 1].</returns>
     private static float EdgeScale(SeededNoise warpNoise, int worldX, int worldY, int localX,
         int localY, int width, int height, int worldWidth, int worldHeight,
-        float wobbleWavelength, float borderScale, bool seamMargin)
+        int worldOriginX, int worldOriginY, float wobbleWavelength, float borderScale,
+        bool seamMargin)
     {
         var distanceX = seamMargin
             ? System.Math.Min(localX, width - 1 - localX) / (float)width
-            : System.Math.Min(worldX, worldWidth - 1 - worldX) / (float)width;
+            : System.Math.Min(worldX - worldOriginX,
+                worldOriginX + worldWidth - 1 - worldX) / (float)width;
         var distanceY = seamMargin
             ? System.Math.Min(localY, height - 1 - localY) / (float)height
-            : System.Math.Min(worldY, worldHeight - 1 - worldY) / (float)height;
+            : System.Math.Min(worldY - worldOriginY,
+                worldOriginY + worldHeight - 1 - worldY) / (float)height;
         var distance = System.Math.Min(distanceX, distanceY);
 
         var wobble = warpNoise.Fbm(worldX, worldY, wobbleWavelength, EdgeWobbleOctaves);

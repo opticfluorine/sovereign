@@ -293,7 +293,8 @@ public sealed class WorldGenPlanJobRunner
             var worldX = tiled.WorldOriginX + relativeX;
             var worldY = tiled.WorldOriginY + relativeY;
             var placement = new WorldPlacement(worldX, worldY, tiled.WorldWidth,
-                tiled.WorldHeight, tiled.EdgeMarginOnSeams);
+                tiled.WorldHeight, tiled.EdgeMarginOnSeams, tiled.WorldOriginX,
+                tiled.WorldOriginY);
             var previewPath = scratch.ResolvePreviewPath(tiled.Seed);
             var stagingDirectory = scratch.CreateSessionDirectory(tiled.Seed);
 

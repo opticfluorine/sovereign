@@ -203,6 +203,8 @@ public class TestWorldGenTiledPlan
         Assert.NotNull(tile.Plan.Placement);
         Assert.Equal(2148, tile.Plan.Placement!.Value.OriginX);
         Assert.Equal(200, tile.Plan.Placement.Value.OriginY);
+        Assert.Equal(100, tile.Plan.Placement.Value.WorldOriginX);
+        Assert.Equal(200, tile.Plan.Placement.Value.WorldOriginY);
     }
 
     [Fact]

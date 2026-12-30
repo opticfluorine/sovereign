@@ -174,7 +174,7 @@ public static class Program
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (parts.Length != 2) throw new ArgumentException("--world-size takes two numbers: W,H");
             placement = new WorldPlacement(originX, originY, int.Parse(parts[0]),
-                int.Parse(parts[1]), options.ContainsKey("seam-margin"));
+                int.Parse(parts[1]), options.ContainsKey("seam-margin"), originX, originY);
         }
         else if (options.ContainsKey("seam-margin"))
         {

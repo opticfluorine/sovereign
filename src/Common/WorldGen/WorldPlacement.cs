@@ -36,8 +36,21 @@ namespace Sovereign.WorldGen;
 ///     both sides of a seam get the same wobble. When false (default) the margin applies
 ///     only at the world's outer border and interior seams stay at full continentalness.
 ///     Has no effect when the footprint is the whole world.</param>
+/// <param name="WorldOriginX">World X coordinate of the tiled world's low corner.
+///     Distances to the world border are measured in this coordinate space, so a tiled
+///     world staged at a nonzero origin keeps its ocean frame at its own outer border.
+///     Defaults to 0, which matches the (0,0)-origin staging and the pre-#172-fix
+///     behavior exactly.</param>
+/// <param name="WorldOriginY">World Y coordinate of the tiled world's low corner.</param>
+/// <remarks>
+///     Provenance (PR #172 Finding 1): the edge-margin distance was originally measured
+///     against absolute world coordinates divided by footprint extents, which silently
+///     skipped the world-border margin for any tiled world staged at a nonzero origin
+///     (and a footprint 2048 blocks away from its world's true border). The world origin
+///     fields exist so the non-seam margin can measure world-relative distance.
+/// </remarks>
 public readonly record struct WorldPlacement(int OriginX, int OriginY, int WorldWidth,
-    int WorldHeight, bool EdgeMarginOnSeams = false)
+    int WorldHeight, bool EdgeMarginOnSeams = false, int WorldOriginX = 0, int WorldOriginY = 0)
 {
     /// <summary>
     ///     Determines whether the placement covers exactly the footprint it is applied to,
@@ -53,18 +66,22 @@ public readonly record struct WorldPlacement(int OriginX, int OriginY, int World
 
     /// <summary>
     ///     Throws when the footprint does not lie inside the placement's world.
+    ///     Negative origins are allowed: the footprint must fit the world rectangle
+    ///     starting at the tiled world's origin, wherever that sits in world space.
     /// </summary>
     /// <param name="width">Footprint width.</param>
     /// <param name="height">Footprint height.</param>
     /// <exception cref="ArgumentOutOfRangeException">When the footprint escapes the world.</exception>
     public void Validate(int width, int height)
     {
-        if (OriginX < 0 || OriginY < 0 || WorldWidth <= 0 || WorldHeight <= 0
-            || OriginX + width > WorldWidth || OriginY + height > WorldHeight)
+        if (WorldWidth <= 0 || WorldHeight <= 0
+            || OriginX < WorldOriginX || OriginY < WorldOriginY
+            || OriginX + width > WorldOriginX + WorldWidth
+            || OriginY + height > WorldOriginY + WorldHeight)
         {
             throw new ArgumentOutOfRangeException(nameof(width),
                 $"Footprint ({OriginX},{OriginY})+({width}x{height}) does not fit the world " +
-                $"{WorldWidth}x{WorldHeight}.");
+                $"{WorldWidth}x{WorldHeight} at ({WorldOriginX},{WorldOriginY}).");
         }
     }
 }
