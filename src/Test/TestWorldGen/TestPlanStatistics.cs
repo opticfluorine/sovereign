@@ -82,7 +82,7 @@ public class TestPlanStatistics
                     RepairCorridorCells = 42,
                     ComponentsBeforeRepair = 5,
                     ComponentsAfterRepair = 1,
-                    ShaftCount = 3,
+                    PathCount = 3,
                     MouthCount = 2,
                     EntranceCount = 1,
                     EntrancesReachingCavern = 0
@@ -142,7 +142,7 @@ public class TestPlanStatistics
         var text = Statistics(caves: CaveStatistics()).Format();
 
         Assert.Contains("Cave level 1 (floor -16): 34.2% open (1399 cells), repair 42, " +
-                        "components 5->1, shafts 3, mouths 2", text);
+                        "components 5->1, paths 3, mouths 2", text);
         Assert.Contains("Cave water-proximity audit: 0 violations", text);
         Assert.Contains("Cave warning: level 1 tuned hot.", text);
         Assert.Contains("Caves: 0.8 s", text);

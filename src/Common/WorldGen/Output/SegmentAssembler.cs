@@ -306,11 +306,10 @@ public sealed class SegmentAssembler
     }
 
     /// <summary>
-    ///     Carves cave air into a segment: open level cells, shaft steps and centers, and
-    ///     surface mouths. Mouths with stair columns carve only their step cells; mouths
-    ///     without columns carve the full vertical 2x2 shaft. Ring columns of shafts are
-    ///     kept solid across the shaft Z range so that a shaft crossing a chamber wall
-    ///     merges cleanly. Bedrock is never carved.
+    ///     Carves cave air into a segment: open level cells, wandering level paths, surface
+    ///     mouths, and hillside entrance tubes. Mouths with stair columns carve only their
+    ///     step cells; mouths without columns carve the full vertical 2x2 shaft. Bedrock is
+    ///     never carved.
     /// </summary>
     /// <param name="segmentX">World segment X index.</param>
     /// <param name="segmentY">World segment Y index.</param>
@@ -344,37 +343,12 @@ public sealed class SegmentAssembler
             }
         }
 
-        foreach (var shaft in caves.Shafts)
+        foreach (var path in caves.LevelPaths)
         {
-            foreach (var (rx, ry) in shaft.Ring)
+            foreach (var cell in path.Cells)
             {
-                // Ring columns stay solid across the shaft Z range: undo any level carving.
-                if (rx < localOriginX || rx >= localOriginX + SegmentLength
-                                       || ry < localOriginY || ry >= localOriginY + SegmentLength)
-                {
-                    continue;
-                }
-
-                for (var z = Math.Max(shaft.LowerFloorZ, baseZ);
-                     z <= Math.Min(shaft.RingTopZ, baseZ + SegmentLength - 1);
-                     ++z)
-                {
-                    if (z == profile.BedrockZ) continue;
-                    grid[GridIndex(rx - localOriginX, ry - localOriginY, z - baseZ)] =
-                        MaterialOf(rx, ry, z);
-                }
-            }
-
-            Carve(grid, localOriginX, localOriginY, baseZ, shaft.CenterX, shaft.CenterY,
-                shaft.LowerFloorZ + 1, shaft.UpperFloorZ + shaft.Headroom);
-
-            foreach (var column in shaft.Columns)
-            {
-                foreach (var stepZ in column.StepZs)
-                {
-                    Carve(grid, localOriginX, localOriginY, baseZ, column.X, column.Y,
-                        stepZ + 1, stepZ + shaft.Headroom);
-                }
+                Carve(grid, localOriginX, localOriginY, baseZ, cell.X, cell.Y,
+                    cell.FloorZ + 1, cell.FloorZ + cell.Height);
             }
         }
 
@@ -404,8 +378,6 @@ public sealed class SegmentAssembler
             }
         }
 
-        // Entrance tubes are carved last: a tube crossing a shaft's re-solidified ring
-        // must win, since the ring exists to seal the shaft, not the entrance.
         foreach (var tube in caves.Entrances)
         {
             foreach (var cell in tube.Cells)

@@ -53,7 +53,7 @@ public sealed class SegmentPlanFixture : IDisposable
     {
         var profile = TestProfiles.CreateSmall128Biomes();
         profile.CaveLevels = new List<CaveLevel> { new() { FloorZ = -12, Headroom = 2 } };
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 2, SurfaceMouths = 2 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 2, SurfaceMouths = 2 };
         Plan = RetainedPlan.Run(profile, "segment128", Seed);
     }
 

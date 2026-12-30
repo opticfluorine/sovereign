@@ -23,28 +23,11 @@ using Sovereign.WorldGen.Terrain;
 namespace Sovereign.WorldGen.Caves;
 
 /// <summary>
-///     Result of building shafts and surface mouths for a cave system.
+///     Places surface mouths on the shallowest cave level: a 2x2 open shaft from the
+///     surface down to the level, with interior spiral stairs cut into the shaft wall.
+///     All steps rise exactly one block per cell.
 /// </summary>
-public sealed class CaveShaftResult
-{
-    /// <summary>
-    ///     Staircase shafts between adjacent level pairs.
-    /// </summary>
-    public required IReadOnlyList<CaveShaft> Shafts { get; init; }
-
-    /// <summary>
-    ///     Surface mouths on the shallowest level.
-    /// </summary>
-    public required IReadOnlyList<CaveMouth> Mouths { get; init; }
-}
-
-/// <summary>
-///     Places spiral staircase shafts between adjacent cave level pairs and surface mouths
-///     on the shallowest level. All steps rise exactly one block; the ring outside each
-///     shaft footprint is recorded for re-solidification so shafts crossing chamber walls
-///     merge cleanly.
-/// </summary>
-public sealed class CaveShaftBuilder
+public sealed class CaveMouthBuilder
 {
     /// <summary>
     ///     Grid spacing of the jittered site scan, in blocks.
@@ -57,148 +40,20 @@ public sealed class CaveShaftBuilder
     private const int SiteJitter = 16;
 
     /// <summary>
-    ///     Minimum Chebyshev distance in cells between a shaft site and existing shafts on
-    ///     either level of the pair.
-    /// </summary>
-    private const int MinShaftSpacing = 8;
-
-    /// <summary>
     ///     Headroom in blocks carved above each mouth step.
     /// </summary>
     private const int MouthHeadroom = 2;
 
     /// <summary>
-    ///     Ring walk offsets around a shaft center, in rotation order.
-    /// </summary>
-    private static readonly (int Dx, int Dy)[] RingWalk =
-    {
-        (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)
-    };
-
-    /// <summary>
-    ///     Builds shafts between each adjacent level pair and surface mouths on the
-    ///     shallowest level.
+    ///     Builds the surface mouths on the shallowest level.
     /// </summary>
     /// <param name="levels">Per-level carved maps, ordered from top to bottom.</param>
     /// <param name="terrain">Terrain map with heights and water flags populated.</param>
     /// <param name="biomes">Classified biome map, or null when biomes are not configured.</param>
     /// <param name="options">Cave generation options.</param>
-    /// <param name="shaftsSeed">Sub-seed for shaft placement.</param>
-    /// <param name="mouthsSeed">Sub-seed for mouth placement.</param>
-    /// <returns>The placed shafts and mouths.</returns>
-    public CaveShaftResult Build(IReadOnlyList<CaveLevelMap> levels, TerrainMap terrain,
-        BiomeMap? biomes, CaveOptions options, ulong shaftsSeed, ulong mouthsSeed)
-    {
-        var shafts = BuildShafts(levels, options, shaftsSeed);
-        var mouths = BuildMouths(levels, terrain, biomes, options, mouthsSeed);
-        return new CaveShaftResult { Shafts = shafts, Mouths = mouths };
-    }
-
-    /// <summary>
-    ///     Builds the staircase shafts: for each adjacent level pair, scans a jittered grid
-    ///     and takes the first valid sites.
-    /// </summary>
-    /// <param name="levels">Per-level carved maps, ordered from top to bottom.</param>
-    /// <param name="options">Cave generation options.</param>
-    /// <param name="seed">Sub-seed for shaft placement.</param>
-    /// <returns>Placed shafts.</returns>
-    private List<CaveShaft> BuildShafts(IReadOnlyList<CaveLevelMap> levels, CaveOptions options,
-        ulong seed)
-    {
-        var shafts = new List<CaveShaft>();
-        if (options.ShaftsPerLevelPair <= 0) return shafts;
-
-        // Shaft centers seen per level, used for the spacing check.
-        var centersByLevel = new List<List<(int X, int Y)>>(levels.Count);
-        for (var i = 0; i < levels.Count; ++i) centersByLevel.Add(new List<(int X, int Y)>());
-
-        for (var upper = 0; upper + 1 < levels.Count; ++upper)
-        {
-            var upperMap = levels[upper];
-            var lowerMap = levels[upper + 1];
-            var placedForPair = 0;
-            var state = SeedDerivation.DeriveSubSeed(seed, $"Pair{upper}");
-
-            foreach (var (x, y) in SiteScan(upperMap.Width, upperMap.Height, ref state))
-            {
-                if (placedForPair >= options.ShaftsPerLevelPair) break;
-                if (!IsOpenAt(upperMap, x, y) || !IsOpenAt(lowerMap, x, y)) continue;
-                if (TooCloseToShafts(centersByLevel[upper], x, y)
-                    || TooCloseToShafts(centersByLevel[upper + 1], x, y))
-                {
-                    continue;
-                }
-
-                shafts.Add(BuildShaft(levels, upper, x, y));
-                centersByLevel[upper].Add((x, y));
-                centersByLevel[upper + 1].Add((x, y));
-                ++placedForPair;
-            }
-        }
-
-        return shafts;
-    }
-
-    /// <summary>
-    ///     Builds one spiral staircase shaft between the given level pair at the site.
-    /// </summary>
-    /// <param name="levels">Per-level carved maps.</param>
-    /// <param name="upper">Upper level index.</param>
-    /// <param name="x">Site X coordinate.</param>
-    /// <param name="y">Site Y coordinate.</param>
-    /// <returns>The shaft.</returns>
-    private static CaveShaft BuildShaft(IReadOnlyList<CaveLevelMap> levels, int upper, int x,
-        int y)
-    {
-        var upperMap = levels[upper];
-        var lowerMap = levels[upper + 1];
-        var lowerFloorZ = lowerMap.FloorZ[x, y];
-        var upperFloorZ = upperMap.FloorZ[x, y];
-        var gap = Math.Max(upperFloorZ - lowerFloorZ, 1);
-        var headroom = Math.Max(upperMap.Headroom, lowerMap.Headroom);
-
-        var columns = new List<CaveShaftColumn>();
-        for (var ringIndex = 0; ringIndex < RingWalk.Length; ++ringIndex)
-        {
-            var stepZs = new List<int>();
-            for (var step = ringIndex + 1; step <= gap; step += RingWalk.Length)
-            {
-                stepZs.Add(lowerFloorZ + step);
-            }
-
-            if (stepZs.Count == 0) continue;
-            columns.Add(new CaveShaftColumn
-            {
-                X = x + RingWalk[ringIndex].Dx,
-                Y = y + RingWalk[ringIndex].Dy,
-                StepZs = stepZs
-            });
-        }
-
-        return new CaveShaft
-        {
-            UpperLevel = upper,
-            LowerLevel = upper + 1,
-            CenterX = x,
-            CenterY = y,
-            LowerFloorZ = lowerFloorZ,
-            UpperFloorZ = upperFloorZ,
-            Headroom = headroom,
-            Columns = columns,
-            Ring = RingCells(x, y, upperMap.Width, upperMap.Height)
-        };
-    }
-
-    /// <summary>
-    ///     Builds the surface mouths on the shallowest level.
-    /// </summary>
-    /// <param name="levels">Per-level carved maps, ordered from top to bottom.</param>
-    /// <param name="terrain">Terrain map.</param>
-    /// <param name="biomes">Classified biome map, or null when biomes are not configured.</param>
-    /// <param name="options">Cave generation options.</param>
     /// <param name="seed">Sub-seed for mouth placement.</param>
     /// <returns>Placed mouths.</returns>
-    private List<CaveMouth> BuildMouths(IReadOnlyList<CaveLevelMap> levels, TerrainMap terrain,
+    public List<CaveMouth> BuildMouths(IReadOnlyList<CaveLevelMap> levels, TerrainMap terrain,
         BiomeMap? biomes, CaveOptions options, ulong seed)
     {
         var mouths = new List<CaveMouth>();
@@ -266,7 +121,7 @@ public sealed class CaveShaftBuilder
         var surfaceZ = Math.Max(Math.Max(terrain.Heights[x, y], terrain.Heights[x + 1, y]),
             Math.Max(terrain.Heights[x, y + 1], terrain.Heights[x + 1, y + 1]));
 
-        var columns = new List<CaveShaftColumn>();
+        var columns = new List<CaveStairColumn>();
         var cells = new List<(int X, int Y)>();
         var index = 0;
         foreach (var (cx, cy) in new[]
@@ -283,7 +138,7 @@ public sealed class CaveShaftBuilder
 
             if (stepZs.Count > 0)
             {
-                columns.Add(new CaveShaftColumn
+                columns.Add(new CaveStairColumn
                 {
                     X = cx,
                     Y = cy,
@@ -305,7 +160,7 @@ public sealed class CaveShaftBuilder
         }
 
         FloorSlopePass.Apply(touched, level.Open, level.FloorZ, level.Width, level.Height,
-            level.BaseFloorZ, 2);
+            level.BaseFloorZ, CaveLevelGenerator.MaxFloorDeviation);
 
         return new CaveMouth
         {
@@ -350,64 +205,6 @@ public sealed class CaveShaftBuilder
         }
 
         return sites;
-    }
-
-    /// <summary>
-    ///     Determines whether an open cell exists at the site on the level.
-    /// </summary>
-    /// <param name="level">Level map.</param>
-    /// <param name="x">Site X coordinate.</param>
-    /// <param name="y">Site Y coordinate.</param>
-    /// <returns>true if the cell is open, false otherwise.</returns>
-    private static bool IsOpenAt(CaveLevelMap level, int x, int y)
-    {
-        return level.Open[x, y];
-    }
-
-    /// <summary>
-    ///     Determines whether any existing shaft center lies within the minimum spacing of
-    ///     the site.
-    /// </summary>
-    /// <param name="centers">Existing shaft centers on the level.</param>
-    /// <param name="x">Site X coordinate.</param>
-    /// <param name="y">Site Y coordinate.</param>
-    /// <returns>true if a shaft is too close, false otherwise.</returns>
-    private static bool TooCloseToShafts(List<(int X, int Y)> centers, int x, int y)
-    {
-        foreach (var (cx, cy) in centers)
-        {
-            if (Math.Max(Math.Abs(cx - x), Math.Abs(cy - y)) < MinShaftSpacing) return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    ///     Collects the ring cells outside the 3x3 shaft footprint: the border of the 5x5
-    ///     box, clamped to the map.
-    /// </summary>
-    /// <param name="x">Shaft center X coordinate.</param>
-    /// <param name="y">Shaft center Y coordinate.</param>
-    /// <param name="width">Map width in blocks.</param>
-    /// <param name="height">Map height in blocks.</param>
-    /// <returns>Ring cell coordinates.</returns>
-    private static List<(int X, int Y)> RingCells(int x, int y, int width, int height)
-    {
-        var ring = new List<(int X, int Y)>(16);
-        for (var dy = -2; dy <= 2; ++dy)
-        {
-            for (var dx = -2; dx <= 2; ++dx)
-            {
-                if (Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1) continue;
-
-                var cx = x + dx;
-                var cy = y + dy;
-                if (cx < 0 || cy < 0 || cx >= width || cy >= height) continue;
-                ring.Add((cx, cy));
-            }
-        }
-
-        return ring;
     }
 
     /// <summary>

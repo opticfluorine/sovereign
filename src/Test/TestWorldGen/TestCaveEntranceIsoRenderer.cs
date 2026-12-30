@@ -45,7 +45,7 @@ public class TestCaveEntranceIsoRenderer
         // Flat 12x12 ground with its top solid block at z=8 over z=-8..8; a tunnel of
         // three cells cut at z=5..6 (floor 4, height 2) running along +x at y=6, and a
         // small cavern void carved out of the ground at the tunnel's end.
-        var tubeCells = new List<CaveEntranceCell>
+        var tubeCells = new List<CaveTubeCell>
         {
             new() { X = 3, Y = 6, FloorZ = 4, Height = 2 },
             new() { X = 4, Y = 6, FloorZ = 4, Height = 2 },
@@ -107,7 +107,7 @@ public class TestCaveEntranceIsoRenderer
             HeadingX = 1,
             HeadingY = 0,
             ReachesCavern = false,
-            Cells = new List<CaveEntranceCell>
+            Cells = new List<CaveTubeCell>
             {
                 new() { X = 0, Y = 0, FloorZ = -2, Height = 1 }
             }
@@ -141,7 +141,7 @@ public class TestCaveEntranceIsoRenderer
             HeadingX = 1,
             HeadingY = 0,
             ReachesCavern = false,
-            Cells = new List<CaveEntranceCell>
+            Cells = new List<CaveTubeCell>
             {
                 new() { X = 0, Y = 0, FloorZ = -2, Height = 2 }
             }
@@ -164,6 +164,50 @@ public class TestCaveEntranceIsoRenderer
 
         Assert.True(large.Width > small.Width && large.Height > small.Height);
         Assert.True(wide.Width > small.Width && wide.Height > small.Height);
+    }
+
+    [Fact]
+    public void Render_Xray_DrawsTheTubeOverTheCavernVoid()
+    {
+        // A tube buried in a 9x9x6 room of cavern air: in the normal painter pass the
+        // cavern void in front of it hides most of the tube; in x-ray mode the tube is
+        // drawn over the void and stays visible.
+        var tubeCells = new List<CaveTubeCell>
+        {
+            new() { X = 4, Y = 6, FloorZ = 2, Height = 2 },
+            new() { X = 5, Y = 6, FloorZ = 2, Height = 2 },
+            new() { X = 6, Y = 6, FloorZ = 2, Height = 2 }
+        };
+        var entrance = new CaveEntranceTube
+        {
+            EntranceX = 4,
+            EntranceY = 6,
+            SurfaceZ = 8,
+            HeadingX = 1,
+            HeadingY = 0,
+            ReachesCavern = true,
+            Cells = tubeCells
+        };
+
+        ulong BlockAt(int x, int y, int z)
+        {
+            if (x < 0 || y < 0 || x > 12 || y > 12 || z < -2 || z > 8) return Air;
+            if (x >= 2 && x <= 10 && y >= 2 && y <= 10 && z >= 1 && z <= 6) return Air;
+            return z >= 7 ? Stone : Grass;
+        }
+
+        var renderer = new CaveEntranceIsoRenderer();
+        var normal = renderer.Render(BlockAt, entrance, Names, scale: 4, margin: 1,
+            minZ: -2, maxZ: 8);
+        var xray = renderer.Render(BlockAt, entrance, Names, scale: 4, margin: 1,
+            minZ: -2, maxZ: 8, xray: true);
+
+        var normalCounts = CountClasses(normal);
+        var xrayCounts = CountClasses(xray);
+        Assert.True(xrayCounts.Tube > normalCounts.Tube,
+            $"x-ray tube pixels ({xrayCounts.Tube}) should exceed normal ({normalCounts.Tube})");
+        Assert.True(xrayCounts.Mouth > 0, "mouth color missing in x-ray render");
+        Assert.True(xrayCounts.Terminus > 0, "terminus color missing in x-ray render");
     }
 
     /// <summary>

@@ -119,7 +119,7 @@ public class TestSegmentAssembler : IDisposable
     }
 
     [Fact]
-    public void AssembleSegment_CarvesCavesShaftsAndMouths()
+    public void AssembleSegment_CarvesCavesPathsAndMouths()
     {
         var profile = SmallProfile();
         var terrain = UniformTerrain(profile, height: 20);
@@ -136,14 +136,12 @@ public class TestSegmentAssembler : IDisposable
         Assert.Equal(Air, cells[(10, 10, -14)]);
         Assert.NotEqual(Air, cells[(10, 10, -16)]);
 
-        // Shaft step columns are solid below each step with headroom above.
-        Assert.NotEqual(Air, cells[(12, 11, -21)]);
-        Assert.Equal(Air, cells[(12, 11, -20)]);
+        // Level path cells are air above their floors and solid at them.
         Assert.Equal(Air, cells[(12, 11, -19)]);
-
-        // The shaft center is carved open between the floors.
-        Assert.Equal(Air, cells[(12, 12, -18)]);
-        Assert.Equal(Air, cells[(12, 12, -17)]);
+        Assert.Equal(Air, cells[(12, 11, -18)]);
+        Assert.NotEqual(Air, cells[(12, 11, -20)]);
+        Assert.Equal(Air, cells[(12, 12, -16)]);
+        Assert.NotEqual(Air, cells[(12, 12, -19)]);
 
         // Mouth columns carve through to the surface: the shaft is open down to the
         // level floor, which itself stays solid.
@@ -159,26 +157,6 @@ public class TestSegmentAssembler : IDisposable
 
         // Columns away from the mouth keep their surface block.
         Assert.NotEqual(Air, surfaceCells[(10, 10, 20)]);
-    }
-
-    [Fact]
-    public void AssembleSegment_ShaftRingStaysSolid()
-    {
-        var profile = SmallProfile();
-        var terrain = UniformTerrain(profile, height: 20);
-        var caves = HandBuiltCaveMap(profile);
-        var assembler = new SegmentAssembler(profile, terrain, null, caves, null,
-            TestResolvedTemplates.ForProfile(profile), 0, 0, StagingDir("ring"));
-        assembler.Assemble();
-
-        var segmentIndex = new GridPosition { X = 0, Y = 0, Z = -1 };
-        var cells = ReadSegmentCells(StagingDir("ring"), segmentIndex);
-
-        // Ring columns of the shaft are re-solidified across the shaft Z range even
-        // though they lie inside the level's open band.
-        Assert.NotEqual(Air, cells[(14, 12, -15)]);
-        Assert.NotEqual(Air, cells[(14, 12, -14)]);
-        Assert.NotEqual(Air, cells[(14, 11, -14)]);
     }
 
     [Fact]
@@ -254,7 +232,7 @@ public class TestSegmentAssembler : IDisposable
             Width = profile.Width,
             Height = profile.Height,
             Levels = new List<CaveLevelMap> { level },
-            Shafts = new List<CaveShaft>(),
+            LevelPaths = new List<CaveLevelPath>(),
             MouthList = new List<CaveMouth>()
         };
 
@@ -439,7 +417,7 @@ public class TestSegmentAssembler : IDisposable
     }
 
     /// <summary>
-    ///     Creates a cave map with one level, one shaft, and one mouth at hand-chosen
+    ///     Creates a cave map with one level, one level path, and one mouth at hand-chosen
     ///     coordinates.
     /// </summary>
     /// <param name="profile">Profile.</param>
@@ -459,7 +437,7 @@ public class TestSegmentAssembler : IDisposable
             WaterExcluded = new bool[profile.Width, profile.Height]
         };
 
-        // A row of open cells including the shaft site and the ring columns.
+        // A block of open cells around the path start.
         level.Open[10, 10] = true;
         level.Open[11, 10] = true;
         level.Open[12, 10] = true;
@@ -476,27 +454,21 @@ public class TestSegmentAssembler : IDisposable
         level.Open[13, 12] = true;
         level.Open[14, 12] = true;
 
-        var shaft = new CaveShaft
+        var path = new CaveLevelPath
         {
             UpperLevel = 0,
-            LowerLevel = 0,
-            CenterX = 12,
-            CenterY = 12,
-            LowerFloorZ = -22,
-            UpperFloorZ = -16,
-            Headroom = 2,
-            Columns = new List<CaveShaftColumn>
+            LowerLevel = 1,
+            StartX = 12,
+            StartY = 11,
+            StartFloorZ = -20,
+            HeadingX = 0,
+            HeadingY = 1,
+            Cells = new List<CaveTubeCell>
             {
-                new()
-                {
-                    X = 12, Y = 11,
-                    StepZs = new[] { -21, -20, -19, -18, -17 }
-                }
+                new() { X = 12, Y = 11, FloorZ = -20, Height = 2 },
+                new() { X = 12, Y = 12, FloorZ = -19, Height = 3 }
             },
-            Ring = new List<(int X, int Y)>
-            {
-                (14, 12), (14, 11), (14, 13), (11, 13)
-            }
+            ReachesLowerLevel = false
         };
 
         var mouth = new CaveMouth
@@ -506,7 +478,7 @@ public class TestSegmentAssembler : IDisposable
             SurfaceZ = 20,
             FloorZ = -16,
             Headroom = 2,
-            Columns = new List<CaveShaftColumn>()
+            Columns = new List<CaveStairColumn>()
         };
 
         return new CaveMap
@@ -514,7 +486,7 @@ public class TestSegmentAssembler : IDisposable
             Width = profile.Width,
             Height = profile.Height,
             Levels = new List<CaveLevelMap> { level },
-            Shafts = new List<CaveShaft> { shaft },
+            LevelPaths = new List<CaveLevelPath> { path },
             MouthList = new List<CaveMouth> { mouth }
         };
     }

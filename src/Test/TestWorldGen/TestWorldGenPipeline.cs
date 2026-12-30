@@ -1071,7 +1071,7 @@ public class TestWorldGenPipeline
     public void Plan_WithCaveLevels_ProducesCaveMapAndCavePreviews()
     {
         var profile = TestProfiles.CreateSmall128();
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 2, SurfaceMouths = 2 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 2, SurfaceMouths = 2 };
         var path = TempPreviewPath("caves");
         WorldGenPlan? plan = null;
 
@@ -1111,7 +1111,7 @@ public class TestWorldGenPipeline
     public void Plan_WithCaves_IsDeterministic()
     {
         var profile = TestProfiles.CreateSmall128Biomes();
-        profile.Caves = new CaveOptions { ShaftsPerLevelPair = 2, SurfaceMouths = 1 };
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 2, SurfaceMouths = 1 };
         var firstPath = TempPreviewPath("cavedet1");
         var secondPath = TempPreviewPath("cavedet2");
 
@@ -1190,10 +1190,13 @@ public class TestWorldGenPipeline
     ///     (wavelength 48 blocks) and the ceiling height varies per cell from the level
     ///     headroom up to 10 blocks, which changes the cave map, the floor shading in the
     ///     preview, and the water exclusion (which now checks the real ceiling top).
+    ///     Regenerated for the floor drift change: the floor field adds a broad drift
+    ///     fBm (wavelength 160 blocks) on top of the swell and the deviation rises to four
+    ///     blocks, which changes the floor shading in the preview.
     ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenCavePreviewSha256 =
-        "99BC195D918A6F8D0FC572181E21F1D8CDB0E6F5FB35C9C51A65244059B26537";
+        "71FF588C2B5D6A9B00677CF96CA8CB9107231D69242647732FEC1BF6DD3211B8";
 
     [Fact]
     public void Plan_CaveGoldenPreview_MatchesHash()

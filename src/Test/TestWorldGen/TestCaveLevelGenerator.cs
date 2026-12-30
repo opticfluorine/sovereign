@@ -48,7 +48,8 @@ public class TestCaveLevelGenerator
                 if (!map.Open[x, y]) continue;
                 ++openCells;
 
-                Assert.InRange(map.FloorZ[x, y], baseFloorZ - 2, baseFloorZ + 2);
+                Assert.InRange(map.FloorZ[x, y], baseFloorZ - CaveLevelGenerator.MaxFloorDeviation,
+                    baseFloorZ + CaveLevelGenerator.MaxFloorDeviation);
 
                 if (x + 1 < MapSize && map.Open[x + 1, y])
                 {
@@ -65,6 +66,43 @@ public class TestCaveLevelGenerator
         }
 
         Assert.True(openCells > 0, "The level should contain open cells.");
+    }
+
+    [Fact]
+    public void Generate_FloorsVaryAcrossTheLevelWithinTheDeviationBand()
+    {
+        const int baseFloorZ = -16;
+        var map = Generate(MapSize, baseFloorZ, 2, 0.34);
+
+        var offsets = new HashSet<int>();
+        var sum = 0.0;
+        var sumSquares = 0.0;
+        var count = 0;
+        var deep = 0;
+        var shallow = 0;
+        for (var y = 0; y < MapSize; ++y)
+        {
+            for (var x = 0; x < MapSize; ++x)
+            {
+                if (!map.Open[x, y]) continue;
+                var offset = map.FloorZ[x, y] - baseFloorZ;
+                offsets.Add(offset);
+                sum += offset;
+                sumSquares += offset * offset;
+                ++count;
+                if (offset <= -2) ++deep;
+                if (offset >= 2) ++shallow;
+            }
+        }
+
+        var mean = sum / count;
+        var std = Math.Sqrt(sumSquares / count - mean * mean);
+        Assert.True(offsets.Count >= 5,
+            $"Floor offsets should span the deviation band, saw {offsets.Count} distinct values.");
+        Assert.True(deep > 0 && shallow > 0,
+            $"Floors should sit both below and above the base, saw {deep} deep and {shallow} shallow cells.");
+        Assert.True(std >= 0.8,
+            $"Floor offset standard deviation {std:F2} is too flat; caverns should not share one floor Z.");
     }
 
     [Fact]

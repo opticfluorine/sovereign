@@ -112,7 +112,7 @@ public class TestCavePreviewRenderer
     }
 
     /// <summary>
-    ///     Creates a small two-level cave map with a shaft and a mouth.
+    ///     Creates a small two-level cave map with a level path and a mouth.
     /// </summary>
     /// <returns>Cave map.</returns>
     private static CaveMap TestCaveMap()
@@ -157,22 +157,23 @@ public class TestCavePreviewRenderer
             Width = size,
             Height = size,
             Levels = levels,
-            Shafts = new List<CaveShaft>
+            LevelPaths = new List<CaveLevelPath>
             {
                 new()
                 {
                     UpperLevel = 0,
                     LowerLevel = 1,
-                    CenterX = 32,
-                    CenterY = 32,
-                    LowerFloorZ = -32,
-                    UpperFloorZ = -16,
-                    Headroom = 2,
-                    Columns = new List<CaveShaftColumn>
+                    StartX = 32,
+                    StartY = 32,
+                    StartFloorZ = -16,
+                    HeadingX = 1,
+                    HeadingY = 0,
+                    Cells = new List<CaveTubeCell>
                     {
-                        new() { X = 32, Y = 31, StepZs = new[] { -31, -23 } }
+                        new() { X = 32, Y = 32, FloorZ = -16, Height = 2 },
+                        new() { X = 33, Y = 32, FloorZ = -17, Height = 2 }
                     },
-                    Ring = new List<(int X, int Y)> { (30, 30), (34, 34) }
+                    ReachesLowerLevel = false
                 }
             },
             MouthList = new List<CaveMouth>
@@ -184,7 +185,7 @@ public class TestCavePreviewRenderer
                     SurfaceZ = -4,
                     FloorZ = -16,
                     Headroom = 2,
-                    Columns = new List<CaveShaftColumn>()
+                    Columns = new List<CaveStairColumn>()
                 }
             }
         };

@@ -492,6 +492,11 @@ public sealed class ProfileValidator
                 issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
                     $"cave level {i + 1}: headroom ({level.Headroom}) must be between " +
                     $"{MinHeadroom} and {MaxHeadroom}."));
+            if (level.Porosity is { } levelPorosity
+                && (levelPorosity < MinCavePorosity || levelPorosity > MaxCavePorosity))
+                issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
+                    $"cave level {i + 1}: porosity ({levelPorosity}) must be between " +
+                    $"{MinCavePorosity} and {MaxCavePorosity}."));
         }
 
         for (var i = 1; i < levels.Count; ++i)
@@ -533,13 +538,13 @@ public sealed class ProfileValidator
         var caves = profile.Caves;
         if (caves is null) return;
 
-        ValidateCaveCount("shaftsPerLevelPair", caves.ShaftsPerLevelPair, issues);
+        ValidateCaveCount("pathsPerLevelPair", caves.PathsPerLevelPair, issues);
         ValidateCaveCount("surfaceMouths", caves.SurfaceMouths, issues);
         ValidateCaveCount("surfaceEntrances", caves.SurfaceEntrances, issues);
         ValidateCaveTunings(caves, issues);
 
         var hasCaveLevels = profile.CaveLevels is { Count: > 0 };
-        if (!hasCaveLevels && (caves.ShaftsPerLevelPair != 0 || caves.SurfaceMouths != 0
+        if (!hasCaveLevels && (caves.PathsPerLevelPair != 0 || caves.SurfaceMouths != 0
                                 || caves.SurfaceEntrances != 0))
             issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
                 "caves must be absent or all-zero when caveLevels is empty."));

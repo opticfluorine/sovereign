@@ -193,7 +193,7 @@ public class TestProfileLoader
         Assert.Equal(0.4, caves!.Porosity);
         Assert.Equal(CaveOptions.DefaultMinTunnelWidth, caves.MinTunnelWidth);
         Assert.Equal(CaveOptions.DefaultMouthMinLandDistance, caves.MouthMinLandDistance);
-        Assert.Equal(0, caves.ShaftsPerLevelPair);
+        Assert.Equal(0, caves.PathsPerLevelPair);
         Assert.Equal(0, caves.SurfaceMouths);
     }
 
@@ -318,7 +318,7 @@ public class TestProfileLoader
         Assert.Equal(12, profile.SeaLevelZ);
         Assert.Equal(-63, profile.RockFloorZ);
         Assert.Equal(-64, profile.BedrockZ);
-        Assert.Equal(new[] { -16, -32, -48 },
+        Assert.Equal(new[] { -16, -36, -56 },
             new[] { profile.CaveLevels![0].FloorZ, profile.CaveLevels[1].FloorZ, profile.CaveLevels[2].FloorZ });
         Assert.NotNull(profile.Biomes);
         Assert.Equal(

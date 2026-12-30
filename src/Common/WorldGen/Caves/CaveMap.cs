@@ -20,10 +20,10 @@ using System.Collections.Generic;
 namespace Sovereign.WorldGen.Caves;
 
 /// <summary>
-///     One column of a spiral staircase shaft, with the floor Z of each step carved in
-///     that column.
+///     One column of a staircase mouth, with the floor Z of each step carved in that
+///     column.
 /// </summary>
-public sealed class CaveShaftColumn
+public sealed class CaveStairColumn
 {
     /// <summary>
     ///     X coordinate of the column.
@@ -42,11 +42,13 @@ public sealed class CaveShaftColumn
 }
 
 /// <summary>
-///     A spiral staircase shaft connecting two adjacent cave levels. The shaft carves its
-///     3x3 footprint open between the two level floors and re-solidifies the surrounding
-///     ring so that a shaft crossing a chamber wall merges cleanly.
+///     A wandering path connecting two adjacent cave levels: a meandering, descending
+///     tunnel walked from an open cell of the upper level, in the manner of a hillside
+///     cave entrance, ending either inside an open cell of the lower level or blind. The
+///     path is a separate carve from the per-level open mask so it can cross Z freely;
+///     the segment assembler carves both.
 /// </summary>
-public sealed class CaveShaft
+public sealed class CaveLevelPath
 {
     /// <summary>
     ///     Index of the upper level of the pair.
@@ -59,46 +61,45 @@ public sealed class CaveShaft
     public required int LowerLevel { get; init; }
 
     /// <summary>
-    ///     X coordinate of the shaft center column.
+    ///     X coordinate of the path's first cell, an open cell of the upper level.
     /// </summary>
-    public required int CenterX { get; init; }
+    public required int StartX { get; init; }
 
     /// <summary>
-    ///     Y coordinate of the shaft center column.
+    ///     Y coordinate of the path's first cell, an open cell of the upper level.
     /// </summary>
-    public required int CenterY { get; init; }
+    public required int StartY { get; init; }
 
     /// <summary>
-    ///     Floor Z at the bottom of the shaft, at the lower level's floor.
+    ///     Floor Z of the path's first cell: the upper level's local floor there.
     /// </summary>
-    public required int LowerFloorZ { get; init; }
+    public required int StartFloorZ { get; init; }
 
     /// <summary>
-    ///     Floor Z at the top of the shaft, at the upper level's floor.
+    ///     X component of the initial heading.
     /// </summary>
-    public required int UpperFloorZ { get; init; }
+    public required int HeadingX { get; init; }
 
     /// <summary>
-    ///     Headroom in blocks carved above each step.
+    ///     Y component of the initial heading.
     /// </summary>
-    public required int Headroom { get; init; }
+    public required int HeadingY { get; init; }
 
     /// <summary>
-    ///     Stair step columns of the shaft: the eight cells surrounding the core, each with
-    ///     the Z of every step it carries.
+    ///     Carved cells in walk order from the upper level's floor.
     /// </summary>
-    public required IReadOnlyList<CaveShaftColumn> Columns { get; init; }
+    public required IReadOnlyList<CaveTubeCell> Cells { get; init; }
 
     /// <summary>
-    ///     Columns of the ring outside the 3x3 footprint, re-solidified at all Z in
-    ///     <c>[LowerFloorZ, UpperFloorZ + Headroom]</c>.
+    ///     Whether the path's last cell lies inside an open cell of the lower level: the
+    ///     path connects the two levels. false when it ends blind.
     /// </summary>
-    public required IReadOnlyList<(int X, int Y)> Ring { get; init; }
+    public required bool ReachesLowerLevel { get; init; }
 
     /// <summary>
-    ///     Z range top of the re-solidified ring.
+    ///     Floor Z of the last cell.
     /// </summary>
-    public int RingTopZ => UpperFloorZ + Headroom;
+    public int EndFloorZ => Cells.Count == 0 ? StartFloorZ : Cells[^1].FloorZ;
 }
 
 /// <summary>
@@ -135,15 +136,16 @@ public sealed class CaveMouth
     /// <summary>
     ///     Stair step columns of the mouth, each with the Z of every step it carries.
     /// </summary>
-    public required IReadOnlyList<CaveShaftColumn> Columns { get; init; }
+    public required IReadOnlyList<CaveStairColumn> Columns { get; init; }
 }
 
 /// <summary>
-///     One carved cell of a cave entrance tube: the floor Z and the air height above it
-///     in that column. A tube cell always has at least <see cref="CaveEntranceTube.MinHeight" />
-///     blocks of air so a player can walk it.
+///     One carved cell of a cave tube (a hillside entrance tube or a level path): the
+///     floor Z and the air height above it in that column. A tube cell always has at
+///     least <see cref="CaveEntranceTube.MinHeight" /> blocks of air so a player can walk
+///     it.
 /// </summary>
-public sealed class CaveEntranceCell
+public sealed class CaveTubeCell
 {
     /// <summary>
     ///     X coordinate of the column.
@@ -212,7 +214,7 @@ public sealed class CaveEntranceTube
     /// <summary>
     ///     Carved cells in walk order from the entrance.
     /// </summary>
-    public required IReadOnlyList<CaveEntranceCell> Cells { get; init; }
+    public required IReadOnlyList<CaveTubeCell> Cells { get; init; }
 
     /// <summary>
     ///     Whether the tube's last cell lies inside an open cell of the shallowest
@@ -265,7 +267,7 @@ public sealed class CaveLevelMap
     /// <summary>
     ///     Air blocks above the floor of each open cell: the ceiling-height field value,
     ///     which varies per cell from the level's Headroom up to the generator's maximum
-    ///     carve height; may also be raised near shafts and mouths.
+    ///     carve height.
     /// </summary>
     public required byte[,] CarveHeight { get; init; }
 
@@ -304,9 +306,9 @@ public sealed class CaveMap
     public required IReadOnlyList<CaveLevelMap> Levels { get; init; }
 
     /// <summary>
-    ///     Staircase shafts between adjacent level pairs.
+    ///     Wandering paths between adjacent level pairs.
     /// </summary>
-    public required IReadOnlyList<CaveShaft> Shafts { get; init; }
+    public required IReadOnlyList<CaveLevelPath> LevelPaths { get; init; }
 
     /// <summary>
     ///     Surface mouths on the shallowest level.

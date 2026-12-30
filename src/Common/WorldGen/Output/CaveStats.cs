@@ -65,9 +65,9 @@ public sealed class CaveLevelStats
     public required int ComponentsAfterRepair { get; init; }
 
     /// <summary>
-    ///     Number of shafts attached to the level.
+    ///     Number of level paths attached to the level: paths to or from an adjacent level.
     /// </summary>
-    public required int ShaftCount { get; init; }
+    public required int PathCount { get; init; }
 
     /// <summary>
     ///     Number of surface mouths on the level; zero below the shallowest level.
@@ -123,7 +123,7 @@ public sealed class CaveStats
                 $"{100.0 * level.OpenFraction:F1}% open ({level.OpenCells} cells), " +
                 $"repair {level.RepairCorridorCells}, " +
                 $"components {level.ComponentsBeforeRepair}->{level.ComponentsAfterRepair}, " +
-                $"shafts {level.ShaftCount}, mouths {level.MouthCount}, entrances {level.EntranceCount}" +
+                $"paths {level.PathCount}, mouths {level.MouthCount}, entrances {level.EntranceCount}" +
                 (level.EntrancesReachingCavern > 0 ? $" ({level.EntrancesReachingCavern} reach a cavern)" : ""));
         }
 

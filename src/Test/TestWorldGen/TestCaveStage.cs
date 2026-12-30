@@ -39,8 +39,9 @@ public class TestCaveStage
     [Fact]
     public void Apply_LevelBelowTargetAfterAllAttempts_CompletesWithWarning()
     {
-        // Every cell is a shallow lake column, so exclusion keeps the whole level solid
-        // no matter how often it is resampled.
+        // Every cell is a shallow lake column four blocks above the base floor (two above
+        // the shallowest floor the level's deviation allows), so exclusion keeps the whole
+        // level solid no matter how often it is resampled.
         var terrain = LakeWorldTerrain();
         var profile = SingleLevelProfile(porosity: 0.5);
 
@@ -84,13 +85,13 @@ public class TestCaveStage
     }
 
     [Fact]
-    public void Apply_ReportsPerLevelStatsAndConsistentShafts()
+    public void Apply_ReportsPerLevelStatsAndConsistentLevelPaths()
     {
         var terrain = DryTerrain();
         var profile = ThreeLevelProfile();
         profile.Caves = new CaveOptions
         {
-            ShaftsPerLevelPair = 2,
+            PathsPerLevelPair = 2,
             SurfaceMouths = 0,
             Porosity = 0.34
         };
@@ -101,23 +102,63 @@ public class TestCaveStage
         for (var i = 0; i < 3; ++i)
         {
             Assert.Equal(i + 1, result.Stats.Levels[i].Level);
-            Assert.Equal(-16 - 16 * i, result.Stats.Levels[i].BaseFloorZ);
+            Assert.Equal(-16 - 20 * i, result.Stats.Levels[i].BaseFloorZ);
             Assert.Equal(1, result.Stats.Levels[i].ComponentsAfterRepair);
             Assert.Equal(0, result.Stats.Levels[i].MouthCount);
         }
 
-        // Shaft counts in the stat block agree with the placed shafts, and every shaft
-        // joins adjacent levels.
+        // Path counts in the stat block agree with the placed paths, and every path joins
+        // adjacent levels, starting from an open cell of its upper level's floor.
         var attached = 0;
-        foreach (var shaft in result.Map.Shafts)
+        foreach (var path in result.Map.LevelPaths)
         {
-            Assert.Equal(shaft.UpperLevel + 1, shaft.LowerLevel);
+            Assert.Equal(path.UpperLevel + 1, path.LowerLevel);
             ++attached;
-            Assert.Equal(shaft.LowerFloorZ + 1, shaft.Columns.Min(c => c.StepZs.Min()));
-            Assert.Equal(shaft.UpperFloorZ, shaft.Columns.Max(c => c.StepZs.Max()));
+            Assert.NotEmpty(path.Cells);
+            Assert.Equal(result.Map.Levels[path.UpperLevel].FloorZ[path.StartX, path.StartY],
+                path.StartFloorZ);
+            Assert.Equal(path.StartX, path.Cells[0].X);
+            Assert.Equal(path.StartY, path.Cells[0].Y);
         }
 
-        Assert.Equal(2 * attached, result.Stats.Levels.Sum(l => l.ShaftCount));
+        Assert.Equal(2 * attached, result.Stats.Levels.Sum(l => l.PathCount));
+    }
+
+    [Fact]
+    public void Apply_LevelWithoutConnectivityRepair_StaysFragmented()
+    {
+        var terrain = DryTerrain();
+        var profile = ThreeLevelProfile();
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 0, SurfaceMouths = 0, Porosity = 0.34 };
+        profile.CaveLevels![1].RepairConnectivity = false;
+
+        var result = new CaveStage().Apply(profile, terrain, null, 777UL);
+
+        var levelStats = result.Stats.Levels;
+        Assert.Equal(levelStats[1].ComponentsBeforeRepair, levelStats[1].ComponentsAfterRepair);
+        Assert.Equal(0, levelStats[1].RepairCorridorCells);
+        Assert.True(levelStats[0].RepairCorridorCells > 0
+                    || levelStats[0].ComponentsBeforeRepair == 1,
+            "Levels with repair enabled should still merge their components.");
+    }
+
+    [Fact]
+    public void Apply_LevelPorosityOverride_OverridesTheGlobalPorosity()
+    {
+        var terrain = DryTerrain();
+        var profile = ThreeLevelProfile();
+        profile.Caves = new CaveOptions { PathsPerLevelPair = 0, SurfaceMouths = 0, Porosity = 0.34 };
+        profile.CaveLevels![1].Porosity = 0.15;
+        profile.CaveLevels[1].RepairConnectivity = false;
+
+        var result = new CaveStage().Apply(profile, terrain, null, 777UL);
+
+        var levelStats = result.Stats.Levels;
+        Assert.Equal(0.34, levelStats[0].ConfiguredPorosity, 3);
+        Assert.Equal(0.15, levelStats[1].ConfiguredPorosity, 3);
+        Assert.Equal(0.34, levelStats[2].ConfiguredPorosity, 3);
+        Assert.InRange(levelStats[1].OpenFraction, 0.12, 0.18);
+        Assert.InRange(levelStats[0].OpenFraction, 0.27, 0.41);
     }
 
     /// <summary>
@@ -167,8 +208,8 @@ public class TestCaveStage
             CaveLevels = new List<CaveLevel>
             {
                 new() { FloorZ = -16, Headroom = 2 },
-                new() { FloorZ = -32, Headroom = 2 },
-                new() { FloorZ = -48, Headroom = 2 }
+                new() { FloorZ = -36, Headroom = 2 },
+                new() { FloorZ = -56, Headroom = 2 }
             },
             Caves = new CaveOptions()
         };
@@ -193,8 +234,8 @@ public class TestCaveStage
     }
 
     /// <summary>
-    ///     Creates terrain where every column is a lake whose surface lies only six blocks
-    ///     above the cave floor, so the entire level is water-excluded.
+    ///     Creates terrain where every column is a lake whose surface lies at most six
+    ///     blocks above the cave floor, so the entire level is water-excluded.
     /// </summary>
     /// <returns>Terrain map.</returns>
     private static TerrainMap LakeWorldTerrain()
@@ -206,7 +247,7 @@ public class TestCaveStage
             {
                 terrain.Heights[x, y] = 28;
                 terrain.IsLake[x, y] = true;
-                terrain.LakeSurfaceZ[x, y] = -12;
+                terrain.LakeSurfaceZ[x, y] = -14;
             }
         }
 

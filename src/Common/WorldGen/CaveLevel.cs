@@ -31,4 +31,17 @@ public sealed class CaveLevel
     ///     above every open cell from this up to the generator's maximum carve height.
     /// </summary>
     public required int Headroom { get; set; }
+
+    /// <summary>
+    ///     Optional porosity override for this level; null uses caves.porosity. Same range
+    ///     as caves.porosity, in [0.1, 0.6].
+    /// </summary>
+    public double? Porosity { get; set; }
+
+    /// <summary>
+    ///     Whether connectivity repair carves corridors to merge this level's open-cell
+    ///     components. true by default; false leaves the level as generated, typically
+    ///     fragmented into many components.
+    /// </summary>
+    public bool RepairConnectivity { get; set; } = true;
 }

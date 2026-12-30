@@ -25,105 +25,14 @@ using Xunit;
 namespace TestWorldGen;
 
 /// <summary>
-///     Tests for the staircase shaft and surface mouth builder.
+///     Tests for the surface mouth builder.
 /// </summary>
-public class TestCaveShaftBuilder
+public class TestCaveMouthBuilder
 {
     /// <summary>
     ///     Synthetic map size used by the tests.
     /// </summary>
     private const int MapSize = 256;
-
-    [Fact]
-    public void BuildShafts_StepsAscendExactlyOneZPerStep()
-    {
-        var levels = DryLevels();
-        var shafts = BuildShafts(levels, shaftsPerPair: 2);
-
-        Assert.NotEmpty(shafts);
-        foreach (var shaft in shafts)
-        {
-            var lowerFloorZ = shaft.LowerFloorZ;
-            var gap = shaft.UpperFloorZ - shaft.LowerFloorZ;
-            Assert.InRange(gap, 12, 20);
-
-            var allSteps = new List<int>();
-            foreach (var column in shaft.Columns)
-            {
-                Assert.InRange(column.X, shaft.CenterX - 1, shaft.CenterX + 1);
-                Assert.InRange(column.Y, shaft.CenterY - 1, shaft.CenterY + 1);
-                Assert.NotEqual((shaft.CenterX, shaft.CenterY), (column.X, column.Y));
-
-                // Within one column, steps are one full ring turn apart, far more than the
-                // headroom, so the block below each step is solid by construction.
-                for (var i = 1; i < column.StepZs.Count; ++i)
-                {
-                    Assert.Equal(8, column.StepZs[i] - column.StepZs[i - 1]);
-                }
-
-                allSteps.AddRange(column.StepZs);
-            }
-
-            // The steps cover the gap exactly once each, ascending one Z at a time.
-            allSteps.Sort();
-            Assert.Equal(gap, allSteps.Count);
-            for (var i = 0; i < allSteps.Count; ++i)
-            {
-                Assert.Equal(lowerFloorZ + i + 1, allSteps[i]);
-            }
-        }
-    }
-
-    [Fact]
-    public void BuildShafts_SitesAreSpacedApart()
-    {
-        var levels = DryLevels();
-        var shafts = BuildShafts(levels, shaftsPerPair: 3);
-
-        for (var i = 0; i < shafts.Count; ++i)
-        {
-            for (var j = i + 1; j < shafts.Count; ++j)
-            {
-                var distance = System.Math.Max(
-                    System.Math.Abs(shafts[i].CenterX - shafts[j].CenterX),
-                    System.Math.Abs(shafts[i].CenterY - shafts[j].CenterY));
-                Assert.True(distance >= 8,
-                    $"Shafts {i} and {j} are only {distance} cells apart.");
-            }
-        }
-    }
-
-    [Fact]
-    public void BuildShafts_RingIsRecordedOutsideFootprint()
-    {
-        var levels = DryLevels();
-        var shafts = BuildShafts(levels, shaftsPerPair: 1);
-
-        Assert.NotEmpty(shafts);
-        foreach (var shaft in shafts)
-        {
-            Assert.True(shaft.Ring.Count >= 8,
-                "The re-solidified ring around the 3x3 footprint should be recorded.");
-            foreach (var (x, y) in shaft.Ring)
-            {
-                var dx = x - shaft.CenterX;
-                var dy = y - shaft.CenterY;
-                Assert.Equal(2, System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)));
-            }
-
-            Assert.Equal(shaft.UpperFloorZ + shaft.Headroom, shaft.RingTopZ);
-        }
-    }
-
-    [Fact]
-    public void BuildShafts_RespectsPerPairLimit()
-    {
-        var levels = DryLevels();
-        var shafts = BuildShafts(levels, shaftsPerPair: 2);
-
-        Assert.True(shafts.Count <= 2,
-            "A single adjacent pair must receive at most the configured shaft count.");
-    }
 
     [Fact]
     public void BuildMouths_ValidSiteProducesOpeningWithStairs()
@@ -133,11 +42,10 @@ public class TestCaveShaftBuilder
         var biomes = GrasslandBiomes();
 
         var options = new CaveOptions { SurfaceMouths = 1 };
-        var result = new CaveShaftBuilder().Build(levels, terrain, biomes, options,
-            SeedDerivation.DeriveSubSeed(42UL, "Caves.Shafts"),
+        var mouths = new CaveMouthBuilder().BuildMouths(levels, terrain, biomes, options,
             SeedDerivation.DeriveSubSeed(42UL, "Caves.Mouths"));
 
-        var mouth = Assert.Single(result.Mouths);
+        var mouth = Assert.Single(mouths);
         Assert.Equal(-4, mouth.SurfaceZ);
         Assert.InRange(mouth.FloorZ, -18, -14);
 
@@ -188,11 +96,10 @@ public class TestCaveShaftBuilder
         }
 
         var options = new CaveOptions { SurfaceMouths = 1 };
-        var result = new CaveShaftBuilder().Build(levels, terrain, biomes, options,
-            SeedDerivation.DeriveSubSeed(42UL, "Caves.Shafts"),
+        var mouths = new CaveMouthBuilder().BuildMouths(levels, terrain, biomes, options,
             SeedDerivation.DeriveSubSeed(42UL, "Caves.Mouths"));
 
-        Assert.Empty(result.Mouths);
+        Assert.Empty(mouths);
     }
 
     [Fact]
@@ -210,11 +117,10 @@ public class TestCaveShaftBuilder
         }
 
         var options = new CaveOptions { SurfaceMouths = 1 };
-        var result = new CaveShaftBuilder().Build(levels, terrain, biomes, options,
-            SeedDerivation.DeriveSubSeed(42UL, "Caves.Shafts"),
+        var mouths = new CaveMouthBuilder().BuildMouths(levels, terrain, biomes, options,
             SeedDerivation.DeriveSubSeed(42UL, "Caves.Mouths"));
 
-        Assert.Empty(result.Mouths);
+        Assert.Empty(mouths);
     }
 
     /// <summary>
@@ -326,21 +232,5 @@ public class TestCaveShaftBuilder
         }
 
         return sites;
-    }
-
-    /// <summary>
-    ///     Builds shafts between the two dry levels.
-    /// </summary>
-    /// <param name="levels">Level maps.</param>
-    /// <param name="shaftsPerPair">Configured shafts per level pair.</param>
-    /// <returns>Placed shafts.</returns>
-    private static IReadOnlyList<CaveShaft> BuildShafts(List<CaveLevelMap> levels,
-        int shaftsPerPair)
-    {
-        var options = new CaveOptions { ShaftsPerLevelPair = shaftsPerPair };
-        var result = new CaveShaftBuilder().Build(levels, TestTerrainMaps.Create(MapSize, MapSize),
-            null, options, SeedDerivation.DeriveSubSeed(42UL, "Caves.Shafts"),
-            SeedDerivation.DeriveSubSeed(42UL, "Caves.Mouths"));
-        return result.Shafts;
     }
 }

@@ -161,8 +161,8 @@ public sealed class SegmentView
 
     /// <summary>
     ///     Determines whether the assembler was entitled to carve a cell: an open level
-    ///     cell within its carve range, a shaft center or step column, or a surface
-    ///     mouth. Mirrors <c>SegmentAssembler.CarveCaves</c>; allocates nothing.
+    ///     cell within its carve range, a level path cell, a surface mouth, or an entrance
+    ///     tube cell. Mirrors <c>SegmentAssembler.CarveCaves</c>; allocates nothing.
     /// </summary>
     /// <param name="caves">Cave map of the plan, or null.</param>
     /// <param name="x">Footprint-local X.</param>
@@ -180,21 +180,12 @@ public sealed class SegmentView
             if (z >= floor + 1 && z <= floor + level.CarveHeight[x, y]) return true;
         }
 
-        foreach (var shaft in caves.Shafts)
+        foreach (var path in caves.LevelPaths)
         {
-            if (shaft.CenterX == x && shaft.CenterY == y
-                && z >= shaft.LowerFloorZ + 1 && z <= shaft.UpperFloorZ + shaft.Headroom)
+            foreach (var cell in path.Cells)
             {
-                return true;
-            }
-
-            foreach (var column in shaft.Columns)
-            {
-                if (column.X != x || column.Y != y) continue;
-                foreach (var stepZ in column.StepZs)
-                {
-                    if (z >= stepZ + 1 && z <= stepZ + shaft.Headroom) return true;
-                }
+                if (cell.X != x || cell.Y != y) continue;
+                if (z >= cell.FloorZ + 1 && z <= cell.FloorZ + cell.Height) return true;
             }
         }
 
