@@ -49,6 +49,76 @@ public class WorldGenerationController
     }
 
     /// <summary>
+    ///     Requests a new tiled world generation plan shell: seed, world extents, and seam
+    ///     margin policy. Tiles are added to the staged tiled plan with
+    ///     <see cref="TileAdd" />.
+    /// </summary>
+    /// <param name="eventSender">Event sender.</param>
+    /// <param name="seed">World generation seed shared by every tile.</param>
+    /// <param name="worldWidth">World extent along X in blocks.</param>
+    /// <param name="worldHeight">World extent along Y in blocks.</param>
+    /// <param name="origin">Origin of the tiled world in world space, or null for (0, 0).</param>
+    /// <param name="edgeMarginOnSeams">Whether the edge margin applies at every tile's own
+    ///     edges, interior seams included.</param>
+    /// <param name="senderEntityId">Entity to reply to.</param>
+    public void PlanTiled(IEventSender eventSender, ulong seed, int worldWidth, int worldHeight,
+        GridPosition? origin, bool edgeMarginOnSeams, ulong senderEntityId)
+    {
+        var details = new WorldGenPlanEventDetails
+        {
+            Seed = seed,
+            ProfileName = null,
+            Origin = origin,
+            SenderEntityId = senderEntityId,
+            WorldWidth = worldWidth,
+            WorldHeight = worldHeight,
+            EdgeMarginOnSeams = edgeMarginOnSeams
+        };
+        eventSender.SendEvent(new Event(EventId.Server_WorldGen_Plan, details));
+    }
+
+    /// <summary>
+    ///     Requests that one tile of the staged tiled plan be planned at the given origin,
+    ///     relative to the tiled world's origin.
+    /// </summary>
+    /// <param name="eventSender">Event sender.</param>
+    /// <param name="profileName">Tile profile name, or null for the default profile.</param>
+    /// <param name="originX">Tile origin X relative to the tiled world's origin.</param>
+    /// <param name="originY">Tile origin Y relative to the tiled world's origin.</param>
+    /// <param name="senderEntityId">Entity to reply to.</param>
+    public void TileAdd(IEventSender eventSender, string? profileName, int originX, int originY,
+        ulong senderEntityId)
+    {
+        var details = new WorldGenTileAddEventDetails
+        {
+            ProfileName = profileName,
+            OriginX = originX,
+            OriginY = originY,
+            SenderEntityId = senderEntityId
+        };
+        eventSender.SendEvent(new Event(EventId.Server_WorldGen_TileAdd, details));
+    }
+
+    /// <summary>
+    ///     Requests that one tile of the staged tiled plan be removed.
+    /// </summary>
+    /// <param name="eventSender">Event sender.</param>
+    /// <param name="originX">Tile origin X relative to the tiled world's origin.</param>
+    /// <param name="originY">Tile origin Y relative to the tiled world's origin.</param>
+    /// <param name="senderEntityId">Entity to reply to.</param>
+    public void TileRemove(IEventSender eventSender, int originX, int originY,
+        ulong senderEntityId)
+    {
+        var details = new WorldGenTileRemoveEventDetails
+        {
+            OriginX = originX,
+            OriginY = originY,
+            SenderEntityId = senderEntityId
+        };
+        eventSender.SendEvent(new Event(EventId.Server_WorldGen_TileRemove, details));
+    }
+
+    /// <summary>
     ///     Requests that the staged world generation plan be committed to the world in
     ///     batched, idempotent transactions.
     /// </summary>

@@ -905,6 +905,19 @@ public enum EventId
     /// Associated details: None
     Server_WorldGen_Abort = 200903,
 
+    /// <summary>
+    ///     Requests that the WorldGeneration system plan one tile of the staged tiled plan.
+    /// </summary>
+    /// Associated details: WorldGenTileAddEventDetails
+    Server_WorldGen_TileAdd = 200904,
+
+    /// <summary>
+    ///     Requests that the WorldGeneration system remove one tile from the staged tiled
+    ///     plan.
+    /// </summary>
+    /// Associated details: WorldGenTileRemoveEventDetails
+    Server_WorldGen_TileRemove = 200905,
+
     #endregion Server_WorldGen
 
     #region Server_Combat

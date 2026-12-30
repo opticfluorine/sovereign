@@ -58,7 +58,9 @@ public class WorldGenerationSystem : ISystem
         EventId.Server_WorldGen_Plan,
         EventId.Server_WorldGen_Commit,
         EventId.Server_WorldGen_Replace,
-        EventId.Server_WorldGen_Abort
+        EventId.Server_WorldGen_Abort,
+        EventId.Server_WorldGen_TileAdd,
+        EventId.Server_WorldGen_TileRemove
     };
 
     public int WorkloadEstimate => 1;
@@ -94,8 +96,24 @@ public class WorldGenerationSystem : ISystem
                         break;
                     }
 
-                    planRunner.BeginPlan(details.Seed, details.ProfileName, details.Origin,
-                        details.SenderEntityId);
+                    if (details.WorldWidth is not null || details.WorldHeight is not null)
+                    {
+                        if (details.WorldWidth is not { } worldWidth
+                            || details.WorldHeight is not { } worldHeight)
+                        {
+                            logger.LogError("Received tiled WorldGen Plan with incomplete world size.");
+                            break;
+                        }
+
+                        planRunner.BeginTiledPlan(details.Seed, worldWidth, worldHeight,
+                            details.Origin, details.EdgeMarginOnSeams, details.SenderEntityId);
+                    }
+                    else
+                    {
+                        planRunner.BeginPlan(details.Seed, details.ProfileName, details.Origin,
+                            details.SenderEntityId);
+                    }
+
                     break;
                 }
 
@@ -127,6 +145,32 @@ public class WorldGenerationSystem : ISystem
                 case EventId.Server_WorldGen_Abort:
                     stateManager.RequestCancellation("Cancellation requested");
                     break;
+
+                case EventId.Server_WorldGen_TileAdd:
+                {
+                    if (ev.EventDetails is not WorldGenTileAddEventDetails details)
+                    {
+                        logger.LogError("Received WorldGen TileAdd with no details.");
+                        break;
+                    }
+
+                    planRunner.BeginTileAdd(details.ProfileName, details.OriginX, details.OriginY,
+                        details.SenderEntityId);
+                    break;
+                }
+
+                case EventId.Server_WorldGen_TileRemove:
+                {
+                    if (ev.EventDetails is not WorldGenTileRemoveEventDetails details)
+                    {
+                        logger.LogError("Received WorldGen TileRemove with no details.");
+                        break;
+                    }
+
+                    planRunner.BeginTileRemove(details.OriginX, details.OriginY,
+                        details.SenderEntityId);
+                    break;
+                }
             }
         }
 

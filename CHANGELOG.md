@@ -2,6 +2,13 @@
 
 ## 2026
 
+### December
+
+#### 30 December 2026
+
+* Add tiled worlds to the worldgen pipeline. A new `WorldPlacement(OriginX, OriginY, WorldWidth, WorldHeight, EdgeMarginOnSeams = false)` struct is an optional parameter on `TerrainFieldStack.Sample`, `BiomeStage.Apply`, and `IWorldGenPipeline.Plan`; when set, the terrain and climate noise fields sample at world coordinates and normalize over a shared world-anchored scan of the whole world, so adjacent footprints blend as one continuous world, and the edge margin measures distance to the world border rather than the footprint border. `EdgeMarginOnSeams` additionally applies the margin at the footprint's own edges (the wobble stays in world coordinates, so both sides of a seam wobble identically), giving each tile its own ocean frame and a water channel at the seam. A null placement is exactly the single-tile path; `plan.json` records the placement. The standalone generator's `plan` command accepts `--world-size W,H` and `--seam-margin`.
+* Add tiled world planning to the `/worldgen` admin commands and registry. `/worldgen plan <seed> --world-size <w>,<h> [--at <x>,<y>] [--seam-margin]` stages a tiled plan shell sharing one seed and world extent (no job runs); `/worldgen tile add [--profile <name>] --at <x>,<y>` plans one tile at an origin relative to the world origin through the existing single job slot, refusing tiles that do not fit the world or that overlap a placed tile (the overlapping rectangle is named) while an add at a placed tile's origin replaces that tile once the new plan succeeds; `/worldgen tile list` reports tiles and coverage, `/worldgen tile remove --at <x>,<y>` drops a tile, and `/worldgen preview` lists per-tile previews for a staged tiled plan. `/worldgen commit` commits a tiled plan as one unit, requiring exact partition coverage of the world rectangle and refusing with the uncovered rectangles listed otherwise; `/worldgen replace` replaces a registered world fully contained by the staged tiled world, deleting its segments once. The world registry stores one record per world with world extents, the seam-margin flag, and a per-tile profile/origin breakdown (mixed-profile worlds record profile `tiled`; legacy entries without a tile list are read as one tile covering the world rectangle, and single-tile commits now write the one-tile breakdown). New `Server_WorldGen_TileAdd`/`Server_WorldGen_TileRemove` events and world-size/seam fields on `WorldGenPlanEventDetails` wire the commands to the plan runner, and the admin command reference documents the full `/worldgen` command set.
+
 ### October
 
 #### 24 October 2026

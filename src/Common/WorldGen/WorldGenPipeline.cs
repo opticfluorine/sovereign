@@ -54,11 +54,13 @@ public interface IWorldGenPipeline
     /// <param name="progress">Optional callback invoked at stage boundaries with the stage name.</param>
     /// <param name="cancellationToken">Token observed at stage and sub-stage boundaries;
     ///     cancellation unwinds through <see cref="OperationCanceledException" />.</param>
+    /// <param name="placement">Placement of the footprint inside a larger tiled world, or null
+    ///     for a single-tile world (the footprint is the whole world).</param>
     /// <returns>The completed plan.</returns>
     WorldGenPlan Plan(WorldGenProfile profile, string profileName, ulong seed, int originX,
         int originY, string previewPath, string stagingDirectory,
         WorldGenResolvedTemplates resolvedTemplates, Action<string>? progress,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, WorldPlacement? placement = null);
 }
 
 /// <summary>
@@ -99,7 +101,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
     public WorldGenPlan Plan(WorldGenProfile profile, string profileName, ulong seed, int originX,
         int originY, string previewPath, string stagingDirectory,
         WorldGenResolvedTemplates resolvedTemplates, Action<string>? progress,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, WorldPlacement? placement = null)
     {
         var total = Stopwatch.StartNew();
         var terrainClock = new Stopwatch();
@@ -125,12 +127,13 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
         if (profile.Layout is { IsActive: true } layoutOptions)
         {
             (fields, continentalness, shape, layout, layoutReport) =
-                RunLayoutTerrain(profile, seed, layoutOptions, progress, cancellationToken);
+                RunLayoutTerrain(profile, seed, layoutOptions, progress, cancellationToken,
+                    placement);
         }
         else
         {
             fields = new TerrainFieldStack().Sample(profile.Width, profile.Height,
-                SubSeed(seed, "TerrainFields"), profile.Terrain);
+                SubSeed(seed, "TerrainFields"), profile.Terrain, null, placement);
             cancellationToken.ThrowIfCancellationRequested();
             continentalness = new ContinentalnessStage().Apply(fields, profile.Width,
                 profile.Height, profile.Terrain);
@@ -192,7 +195,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
             Report(progress, "Biomes: classifying biomes");
             biomesClock.Start();
             biomeMap = new BiomeStage().Apply(map, continentalness, profile,
-                SubSeed(seed, "Biomes"), layout, cancellationToken);
+                SubSeed(seed, "Biomes"), layout, cancellationToken, placement);
 
             Report(progress, "Biomes: assigning materials");
             materials = new MaterialStage().Apply(map, biomeMap, biomes,
@@ -292,6 +295,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
             Profile = profile,
             OriginX = originX,
             OriginY = originY,
+            Placement = placement,
             ResolvedTemplates = resolvedTemplates,
             StagingDirectory = stagingDirectory,
             Terrain = map,
@@ -324,11 +328,13 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
     /// <param name="options">Active layout options.</param>
     /// <param name="progress">Optional progress callback.</param>
     /// <param name="cancellationToken">Token observed at stage boundaries.</param>
+    /// <param name="placement">Placement of the footprint inside a larger tiled world, or null
+    ///     for a single-tile world.</param>
     /// <returns>Terrain fields, continentalness, shaped terrain, layout fields, and report.</returns>
     private static (TerrainFields Fields, ContinentalnessResult Continentalness,
         TerrainShapeResult Shape, LayoutFields Layout, LayoutReport Report) RunLayoutTerrain(
         WorldGenProfile profile, ulong seed, LayoutOptions options, Action<string>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, WorldPlacement? placement = null)
     {
         var warnings = new List<string>();
         var maskStage = new LayoutMaskStage();
@@ -368,7 +374,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
                 ? "Terrain: sampling noise fields"
                 : $"Terrain: resampling layout (attempt {attempt + 1})");
             var fields = new TerrainFieldStack().Sample(profile.Width, profile.Height,
-                SubSeed(seed, "TerrainFields"), profile.Terrain, layout);
+                SubSeed(seed, "TerrainFields"), profile.Terrain, layout, placement);
             cancellationToken.ThrowIfCancellationRequested();
             var continentalness = new ContinentalnessStage().Apply(fields, profile.Width,
                 profile.Height, profile.Terrain);

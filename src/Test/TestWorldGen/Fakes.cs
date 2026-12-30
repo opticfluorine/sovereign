@@ -171,7 +171,8 @@ internal sealed class StubWorldGenPipeline : IWorldGenPipeline
     public WorldGenPlan Plan(WorldGenProfile profile, string profileName, ulong seed, int originX,
         int originY, string previewPath, string stagingDirectory,
         WorldGenResolvedTemplates resolvedTemplates, Action<string>? progress,
-        System.Threading.CancellationToken cancellationToken = default)
+        System.Threading.CancellationToken cancellationToken = default,
+        WorldPlacement? placement = null)
     {
         List<string> phases = new() { "Terrain", "Hydrology", "Preview", "Assembly" };
         lock (accessLock)
@@ -194,6 +195,7 @@ internal sealed class StubWorldGenPipeline : IWorldGenPipeline
             Profile = profile,
             OriginX = originX,
             OriginY = originY,
+            Placement = placement,
             ResolvedTemplates = resolvedTemplates,
             StagingDirectory = stagingDirectory,
             Terrain = new TerrainMap
@@ -421,7 +423,8 @@ internal sealed class CancellableStubPipeline : IWorldGenPipeline
     public WorldGenPlan Plan(WorldGenProfile profile, string profileName, ulong seed, int originX,
         int originY, string previewPath, string stagingDirectory,
         WorldGenResolvedTemplates resolvedTemplates, Action<string>? progress,
-        System.Threading.CancellationToken cancellationToken = default)
+        System.Threading.CancellationToken cancellationToken = default,
+        WorldPlacement? placement = null)
     {
         StagingDirectorySeen = stagingDirectory;
         progress?.Invoke("Terrain");
@@ -527,7 +530,8 @@ internal sealed class ThrowingWorldGenPipeline : IWorldGenPipeline
     public WorldGenPlan Plan(WorldGenProfile profile, string profileName, ulong seed, int originX,
         int originY, string previewPath, string stagingDirectory,
         WorldGenResolvedTemplates resolvedTemplates, Action<string>? progress,
-        System.Threading.CancellationToken cancellationToken = default)
+        System.Threading.CancellationToken cancellationToken = default,
+        WorldPlacement? placement = null)
     {
         throw exception;
     }
@@ -611,7 +615,9 @@ internal static class WorldGenFixture
             if (ev.EventId is EventId.Server_WorldGen_Plan
                 or EventId.Server_WorldGen_Commit
                 or EventId.Server_WorldGen_Replace
-                or EventId.Server_WorldGen_Abort)
+                or EventId.Server_WorldGen_Abort
+                or EventId.Server_WorldGen_TileAdd
+                or EventId.Server_WorldGen_TileRemove)
             {
                 system.EventCommunicator.SendEventToSystem(ev);
             }
