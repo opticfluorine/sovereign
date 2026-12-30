@@ -225,10 +225,11 @@ public class TestSeedRobustness
     ///     field normalization is sensitive to the seed in a way a player would notice
     ///     between worlds.
     ///
-    ///     Baseline: the shipped <c>default.json</c> measures 10.3% at the 512 footprint
-    ///     (fractions from 21% to 54%). The threshold sits just above that so the test
-    ///     trips on regression rather than on the known state; tightening the threshold
-    ///     is a parameter-tuning task, not a test fix.
+    ///     Baseline: the shipped <c>default.json</c> measures 7.5% at the 512 footprint
+    ///     (fractions from 21% to 41%; the edge margin is footprint-relative, so the land
+    ///     loss it costs at 2048 is proportionally the same here). The threshold sits above
+    ///     that so the test trips on regression rather than on the known state; tightening
+    ///     the threshold is a parameter-tuning task, not a test fix.
     /// </summary>
     [Fact]
     public void LandFraction_IsStableAcrossSeeds()

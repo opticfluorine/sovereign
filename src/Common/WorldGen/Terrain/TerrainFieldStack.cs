@@ -78,6 +78,57 @@ public sealed class TerrainFieldStack
     private const float StretchAnchorScale = 0.85f;
 
     /// <summary>
+    ///     Fraction of the footprint (per axis) that is a guaranteed open-ocean margin:
+    ///     cells inside this distance of the border have their continentalness scaled by at
+    ///     most the border scale, which sits below the deep-ocean threshold, so no land can
+    ///     meet the footprint edge and the edge cutoff never slices a landmass into a
+    ///     straight border.
+    /// </summary>
+    private const float EdgeMarginFraction = 0.045f;
+
+    /// <summary>
+    ///     Fraction of the footprint over which the continentalness scale ramps back from
+    ///     the border scale to its unmasked value outside the guaranteed margin. Wide enough
+    ///     that the coast inside the ramp is decided by the noise field crossing a slowly
+    ///     varying threshold, not by a distance iso-contour.
+    /// </summary>
+    private const float EdgeBandFraction = 0.20f;
+
+    /// <summary>
+    ///     Maximum value of the border scale as a fraction of the deep-ocean threshold.
+    ///     Scaling by this factor leaves every margin cell below the deep-ocean threshold,
+    ///     so the margin is ocean by construction while keeping the seabed's natural relief
+    ///     (the scale is multiplicative, not a fixed floor).
+    /// </summary>
+    private const float EdgeBorderScaleFactor = 0.85f;
+
+    /// <summary>
+    ///     Peak variation of the guaranteed ocean margin in footprint fractions. The margin
+    ///     boundary follows noise so the coast that forms along it is irregular instead of
+    ///     parallel to the footprint border.
+    /// </summary>
+    private const float EdgeWobbleAmplitude = 0.10f;
+
+    /// <summary>
+    ///     Wavelength of the margin wobble noise as a fraction of the larger footprint
+    ///     dimension. With <see cref="EdgeWobbleOctaves" /> octaves the wobble puts bays and
+    ///     headlands into the margin boundary at continent scale, so the coast that forms
+    ///     along it cannot read as a straight cutoff parallel to the footprint border.
+    /// </summary>
+    private const float EdgeWobbleWavelengthFactor = 0.35f;
+
+    /// <summary>
+    ///     Number of octaves in the margin wobble noise.
+    /// </summary>
+    private const int EdgeWobbleOctaves = 3;
+
+    /// <summary>
+    ///     Floor on the wobbled margin so a negative wobble lobe never shrinks the
+    ///     guaranteed ocean band to nothing.
+    /// </summary>
+    private const float EdgeMinMarginFraction = 0.02f;
+
+    /// <summary>
     ///     Samples all terrain fields for the given footprint.
     /// </summary>
     /// <param name="width">Footprint width in blocks.</param>
@@ -121,7 +172,8 @@ public sealed class TerrainFieldStack
             ApplyMask(continentalness, mask, layout.Strength, width, height);
         }
 
-        ApplyEdgeFalloff(continentalness, warpNoise, width, height, maxDimension, terrain);
+        ApplyEdgeFalloff(continentalness, warpNoise, width, height, maxDimension,
+            terrain.Thresholds.Ocean);
 
         return new TerrainFields
         {
@@ -223,28 +275,31 @@ public sealed class TerrainFieldStack
     }
 
     /// <summary>
-    ///     Applies an edge falloff so that the footprint border always trends below sea level.
-    ///     The falloff is applied after the layout mask so that no anchor can put land on the
-    ///     map border regardless of strength.
+    ///     Applies the edge falloff so that the footprint border is always open ocean. The
+    ///     falloff is applied after the layout mask so that no anchor can put land near the
+    ///     map border regardless of strength. Continentalness is scaled by a distance ramp
+    ///     that is multiplicative rather than compressive, so the seabed keeps its natural
+    ///     relief instead of flattening into a trench along the border.
     /// </summary>
     /// <param name="continentalness">Continentalness field, updated in place.</param>
-    /// <param name="warpNoise">Noise source for the edge falloff.</param>
+    /// <param name="warpNoise">Noise source for the margin wobble.</param>
     /// <param name="width">Field width.</param>
     /// <param name="height">Field height.</param>
     /// <param name="maxDimension">Larger footprint dimension.</param>
-    /// <param name="terrain">Terrain generation options.</param>
+    /// <param name="oceanThreshold">Deep-ocean band threshold; the border scale is derived
+    ///     from it so the margin is always classified as ocean.</param>
     private static void ApplyEdgeFalloff(float[,] continentalness, SeededNoise warpNoise,
-        int width, int height, int maxDimension, TerrainOptions terrain)
+        int width, int height, int maxDimension, float oceanThreshold)
     {
-        var edgeWavelength = terrain.ContinentalnessWavelengthFactor * maxDimension;
+        var wobbleWavelength = EdgeWobbleWavelengthFactor * maxDimension;
+        var borderScale = EdgeBorderScaleFactor * oceanThreshold;
 
         System.Threading.Tasks.Parallel.For(0, height, y =>
         {
             for (var x = 0; x < width; ++x)
             {
-                var falloff = EdgeFalloff(warpNoise, x, y, width, height, edgeWavelength);
-                var compressed = continentalness[x, y] * (1f - falloff) - falloff;
-                continentalness[x, y] = System.Math.Clamp(compressed, 0f, 1f);
+                var scale = EdgeScale(warpNoise, x, y, width, height, wobbleWavelength, borderScale);
+                continentalness[x, y] *= scale;
             }
         });
     }
@@ -282,30 +337,32 @@ public sealed class TerrainFieldStack
     }
 
     /// <summary>
-    ///     Computes the continentalness edge falloff at a cell. The falloff compresses the field
-    ///     toward the ocean range near the border, guaranteeing that border cells fall below the
-    ///     ocean threshold, with low-frequency noise so the coast remains irregular.
+    ///     Computes the continentalness edge scale at a cell. Cells within a noise-wobbled
+    ///     guaranteed margin of the border are scaled to at most the border scale, which sits
+    ///     below the deep-ocean threshold; beyond the margin the scale eases back to one over
+    ///     the band width so the coast itself stays terrain-driven and irregular.
     /// </summary>
-    /// <param name="warpNoise">Noise source for the falloff modulation.</param>
+    /// <param name="warpNoise">Noise source for the margin wobble.</param>
     /// <param name="x">X coordinate in blocks.</param>
     /// <param name="y">Y coordinate in blocks.</param>
     /// <param name="width">Footprint width.</param>
     /// <param name="height">Footprint height.</param>
-    /// <param name="edgeWavelength">Wavelength for the falloff modulation in blocks.</param>
-    /// <returns>Falloff factor in [0, 1]; 1 at the border and 0 inland.</returns>
-    private static float EdgeFalloff(SeededNoise warpNoise, int x, int y, int width, int height,
-        float edgeWavelength)
+    /// <param name="wobbleWavelength">Wavelength of the margin wobble in blocks.</param>
+    /// <param name="borderScale">Scale applied at the border and throughout the guaranteed
+    ///     margin.</param>
+    /// <returns>Scale factor in [borderScale, 1].</returns>
+    private static float EdgeScale(SeededNoise warpNoise, int x, int y, int width, int height,
+        float wobbleWavelength, float borderScale)
     {
-        const float edgeFraction = 0.08f;
+        var distanceX = System.Math.Min(x, width - 1 - x) / (float)width;
+        var distanceY = System.Math.Min(y, height - 1 - y) / (float)height;
+        var distance = System.Math.Min(distanceX, distanceY);
 
-        var distanceX = System.Math.Min(x, width - 1 - x);
-        var distanceY = System.Math.Min(y, height - 1 - y);
-        var tX = System.Math.Clamp(distanceX / (edgeFraction * width), 0f, 1f);
-        var tY = System.Math.Clamp(distanceY / (edgeFraction * height), 0f, 1f);
-        var t = System.Math.Min(tX, tY);
-        var falloff = 1f - t * t * (3f - 2f * t);
+        var wobble = warpNoise.Fbm(x, y, wobbleWavelength, EdgeWobbleOctaves);
+        var margin = System.MathF.Max(EdgeMinMarginFraction,
+            EdgeMarginFraction + EdgeWobbleAmplitude * wobble);
 
-        var modulation = 0.6f + 0.4f * warpNoise.Fbm(x, y, edgeWavelength, 2);
-        return falloff * modulation;
+        var t = System.Math.Clamp((distance - margin) / EdgeBandFraction, 0f, 1f);
+        return borderScale + (1f - borderScale) * (t * t * (3f - 2f * t));
     }
 }
