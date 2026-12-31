@@ -123,9 +123,14 @@ public sealed class ProfileValidator
     private const int MaxRiverMinLength = 4096;
 
     /// <summary>
-    ///     Maximum intended difference between the terrain surface maximum and sea level.
+    ///     Minimum allowed minimum lake cell count.
     /// </summary>
-    private const int MaxIntendedSurfaceAboveSea = 32;
+    private const int MinLakeMinCells = 0;
+
+    /// <summary>
+    ///     Maximum allowed minimum lake cell count.
+    /// </summary>
+    private const int MaxLakeMinCells = 65536;
 
     /// <summary>
     ///     Minimum allowed continentalness wavelength factor.
@@ -176,6 +181,11 @@ public sealed class ProfileValidator
     ///     Maximum allowed decoration maximum slope.
     /// </summary>
     private const int MaxDecorationSlope = 2;
+
+    /// <summary>
+    ///     Maximum allowed biome terrace step in blocks.
+    /// </summary>
+    private const int MaxTerraceStep = 16;
 
     /// <summary>
     ///     Minimum allowed layout anchor radius in normalized coordinates.
@@ -229,11 +239,11 @@ public sealed class ProfileValidator
         var issues = new List<ProfileValidationIssue>();
         ValidateDimensions(profile, issues);
         ValidateZOrdering(profile, issues);
-        ValidateSurfaceHeight(profile, issues);
         ValidateStoneBands(profile, issues);
         ValidateCaveLevels(profile, issues);
         ValidateCaveOptions(profile, issues);
         ValidateRiverOptions(profile, issues);
+        ValidateLakeOptions(profile, issues);
         ValidateBiomeOptions(profile, issues);
         ValidateTerrainOptions(profile, issues);
         ValidateLayoutOptions(profile, issues);
@@ -409,19 +419,6 @@ public sealed class ProfileValidator
         if (profile.SeaLevelZ >= profile.SurfaceMaxZ)
             issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
                 $"seaLevelZ ({profile.SeaLevelZ}) must be less than surfaceMaxZ ({profile.SurfaceMaxZ})."));
-    }
-
-    /// <summary>
-    ///     Emits a warning if the terrain surface maximum rises far above sea level.
-    /// </summary>
-    /// <param name="profile">Profile to validate.</param>
-    /// <param name="issues">List to append issues to.</param>
-    private static void ValidateSurfaceHeight(WorldGenProfile profile, List<ProfileValidationIssue> issues)
-    {
-        if (profile.SurfaceMaxZ - profile.SeaLevelZ > MaxIntendedSurfaceAboveSea)
-            issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Warning,
-                $"surfaceMaxZ - seaLevelZ ({profile.SurfaceMaxZ - profile.SeaLevelZ}) exceeds " +
-                $"{MaxIntendedSurfaceAboveSea}; unlikely to be intended."));
     }
 
     /// <summary>
@@ -606,6 +603,26 @@ public sealed class ProfileValidator
             issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
                 $"rivers.minLength ({rivers.MinLength}) must be between {MinRiverMinLength} " +
                 $"and {MaxRiverMinLength}."));
+    }
+
+    /// <summary>
+    ///     Validates the optional lake generation options.
+    /// </summary>
+    /// <param name="profile">Profile to validate.</param>
+    /// <param name="issues">List to append issues to.</param>
+    private static void ValidateLakeOptions(WorldGenProfile profile, List<ProfileValidationIssue> issues)
+    {
+        var lakes = profile.Lakes;
+        if (lakes is null) return;
+
+        if (lakes.MinCells is < MinLakeMinCells or > MaxLakeMinCells)
+            issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
+                $"lakes.minCells ({lakes.MinCells}) must be between {MinLakeMinCells} and " +
+                $"{MaxLakeMinCells}."));
+        if (lakes.FillMaxCells is < MinLakeMinCells or > MaxLakeMinCells)
+            issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
+                $"lakes.fillMaxCells ({lakes.FillMaxCells}) must be between {MinLakeMinCells} and " +
+                $"{MaxLakeMinCells}."));
     }
 
     /// <summary>
@@ -884,6 +901,10 @@ public sealed class ProfileValidator
             issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
                 $"biomes.definitions[\"{name}\"].subSurfaceDepth " +
                 $"({definition.SubSurfaceDepth}) must be between 0 and {MaxSubSurfaceDepth}."));
+        if (definition.TerraceStep is < 0 or > MaxTerraceStep)
+            issues.Add(new ProfileValidationIssue(ProfileValidationSeverity.Error,
+                $"biomes.definitions[\"{name}\"].terraceStep ({definition.TerraceStep}) " +
+                $"must be between 0 and {MaxTerraceStep}."));
 
         ValidateDecorations(name, definition, issues);
     }

@@ -140,6 +140,14 @@ public sealed class BiomeDefinition
     public required int SubSurfaceDepth { get; set; }
 
     /// <summary>
+    ///     Terracing step in blocks for this biome's surface heights. When at least 2, land
+    ///     cells of this biome have their surface height quantized to multiples of this step
+    ///     above sea level, producing flat terraces joined by vertical faces of this height.
+    ///     Zero or one disables terracing.
+    /// </summary>
+    public int TerraceStep { get; set; }
+
+    /// <summary>
     ///     Decoration pool for the biome, in declared order. Optional; null if absent,
     ///     which yields a silent biome and a validation warning when the table references it.
     /// </summary>

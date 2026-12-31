@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Sovereign.WorldGen.Biomes;
 using Sovereign.WorldGen.Layout;
 
 namespace Sovereign.WorldGen.Terrain;
@@ -108,6 +109,17 @@ public sealed class TerrainShapeStage
     private const int BeachBandHalfWidth = 1;
 
     /// <summary>
+    ///     Smallest biome terrace step that changes the surface; a step of zero or one
+    ///     leaves heights untouched.
+    /// </summary>
+    private const int MinTerraceStep = 2;
+
+    /// <summary>
+    ///     Post-terrace cardinal slope at or above which a cell is tagged as a cliff.
+    /// </summary>
+    private const int TerraceCliffSlope = 2;
+
+    /// <summary>
     ///     Shapes the terrain surface from the sampled fields.
     /// </summary>
     /// <param name="fields">Sampled terrain fields.</param>
@@ -119,11 +131,15 @@ public sealed class TerrainShapeStage
     /// <param name="anchors">Resolved layout anchors used for mass significance, or null when
     /// no anchors are available and the global cut applies to all land.</param>
     /// <param name="cancellationToken">Token observed at stage boundaries.</param>
+    /// <param name="climate">Pre-sampled climate fields for the biomes sub-seed, or null to
+    /// skip per-biome terracing. When supplied and the profile defines at least one biome with
+    /// <see cref="BiomeDefinition.TerraceStep" /> of two or more, land heights are quantized
+    /// per biome after slope relaxation.</param>
     /// <returns>Shaped terrain result.</returns>
     public TerrainShapeResult Apply(TerrainFields fields, ContinentalnessResult continentalness,
         WorldGenProfile profile, ulong seed, LayoutFields? layout = null,
         IReadOnlyList<ResolvedAnchor>? anchors = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, BiomeClimate? climate = null)
     {
         var width = profile.Width;
         var height = profile.Height;
@@ -189,7 +205,112 @@ public sealed class TerrainShapeStage
             LakeSurfaceZ = new int[width, height]
         };
 
+        if (climate is not null && profile.Biomes is { } biomes)
+        {
+            if (HasTerracing(biomes))
+            {
+                Terrace(map, continentalness, biomes, climate, profile, layout);
+                MarkBeaches(heights, isOcean, isBeach, width, height, profile);
+            }
+        }
+
         return new TerrainShapeResult { Map = map };
+    }
+
+    /// <summary>
+    ///     Determines whether any biome definition requests terracing.
+    /// </summary>
+    /// <param name="options">Biome options.</param>
+    /// <returns>true if at least one biome has a terrace step of two or more.</returns>
+    private static bool HasTerracing(BiomeOptions options)
+    {
+        foreach (var definition in options.Definitions.Values)
+        {
+            if (definition.TerraceStep >= MinTerraceStep) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Quantizes each land cell's surface height to a multiple of its prospective biome's
+    ///     terrace step above sea level, turning gentle slopes into flat terraces joined by
+    ///     vertical cliff faces, and retags cliff cells against the terraced heights. The
+    ///     prospective biome is the classifier's own verdict on the pre-terrace map (climate
+    ///     table, alpine and snowcap bands, beach), since lakes, rivers, and banks are not yet
+    ///     known at terrain-shaping time.
+    /// </summary>
+    /// <param name="map">Terrain map; heights and cliff flags are updated in place.</param>
+    /// <param name="continentalness">Banded continentalness classification.</param>
+    /// <param name="options">Biome options with terrace steps.</param>
+    /// <param name="climate">Sampled climate fields.</param>
+    /// <param name="profile">World generation profile.</param>
+    /// <param name="layout">Resolved layout fields, or null.</param>
+    private static void Terrace(TerrainMap map, ContinentalnessResult continentalness,
+        BiomeOptions options, BiomeClimate climate, WorldGenProfile profile, LayoutFields? layout)
+    {
+        var width = map.Width;
+        var height = map.Height;
+        var heights = map.Heights;
+
+        var prospective = new BiomeStage().Apply(map, continentalness, options,
+            BiomeStage.ResolveTable(options), climate.Temperature, climate.Moisture,
+            BiomeStage.BuildThresholds(options, profile.SeaLevelZ, layout));
+
+        var steps = new int[(int)BiomeId.Snowcap + 1];
+        foreach (var (name, definition) in options.Definitions)
+        {
+            if (Enum.TryParse<BiomeId>(name, out var id)) steps[(int)id] = definition.TerraceStep;
+        }
+
+        var seaLevelZ = profile.SeaLevelZ;
+        var minHeight = profile.RockFloorZ + 8;
+        var maxHeight = profile.SurfaceMaxZ;
+        Parallel.For(0, height, y =>
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                if (map.IsOcean[x, y]) continue;
+
+                var step = steps[(int)prospective.Biome[x, y]];
+                if (step < MinTerraceStep) continue;
+
+                var relative = heights[x, y] - seaLevelZ;
+                if (relative < 0) continue;
+
+                var level = seaLevelZ + (relative + step / 2) / step * step;
+                heights[x, y] = Math.Clamp(level, minHeight, maxHeight);
+            }
+        });
+
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                map.IsCliff[x, y] = MaxCardinalSlope(heights, x, y, width, height) >= TerraceCliffSlope;
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Computes the maximum absolute height difference between a cell and its in-bounds
+    ///     cardinal neighbors.
+    /// </summary>
+    /// <param name="heights">Height field.</param>
+    /// <param name="x">Cell X coordinate.</param>
+    /// <param name="y">Cell Y coordinate.</param>
+    /// <param name="width">Field width.</param>
+    /// <param name="height">Field height.</param>
+    /// <returns>Maximum cardinal slope in blocks.</returns>
+    private static int MaxCardinalSlope(int[,] heights, int x, int y, int width, int height)
+    {
+        var h = heights[x, y];
+        var max = 0;
+        if (x > 0) max = Math.Max(max, Math.Abs(h - heights[x - 1, y]));
+        if (y > 0) max = Math.Max(max, Math.Abs(h - heights[x, y - 1]));
+        if (x < width - 1) max = Math.Max(max, Math.Abs(h - heights[x + 1, y]));
+        if (y < height - 1) max = Math.Max(max, Math.Abs(h - heights[x, y + 1]));
+        return max;
     }
 
     /// <summary>

@@ -465,16 +465,15 @@ public class TestProfileValidator
     }
 
     [Fact]
-    public void Validate_SurfaceFarAboveSea_IsWarning()
+    public void Validate_SurfaceFarAboveSea_IsAllowed()
     {
         var profile = TestProfiles.CreateValid();
-        profile.SurfaceMaxZ = profile.SeaLevelZ + 33;
+        profile.SurfaceMaxZ = profile.SeaLevelZ + 43;
 
         var issues = validator.Validate(profile);
 
         Assert.DoesNotContain(issues, i => i.Severity == ProfileValidationSeverity.Error);
-        Assert.Contains(issues, i => i.Severity == ProfileValidationSeverity.Warning
-                                     && i.Message.Contains("surfaceMaxZ", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues, i => i.Message.Contains("surfaceMaxZ", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -673,6 +672,42 @@ public class TestProfileValidator
         profile.Biomes!.Definitions["Grassland"].Decorations![0].MaxSlope = 3;
 
         AssertHasError(validator.Validate(profile), "maxSlope");
+    }
+
+    [Fact]
+    public void Validate_TerraceStepOutOfRange_IsError()
+    {
+        var profile = CreateValidWithBiomes();
+        profile.Biomes!.Definitions["Grassland"].TerraceStep = -1;
+
+        AssertHasError(validator.Validate(profile), "terraceStep");
+
+        profile.Biomes.Definitions["Grassland"].TerraceStep = 17;
+        AssertHasError(validator.Validate(profile), "terraceStep");
+    }
+
+    [Fact]
+    public void Validate_LakeMinCellsOutOfRange_IsError()
+    {
+        var profile = TestProfiles.CreateValid();
+        profile.Lakes = new LakeOptions { MinCells = -1 };
+
+        AssertHasError(validator.Validate(profile), "lakes.minCells");
+
+        profile.Lakes.MinCells = 65537;
+        AssertHasError(validator.Validate(profile), "lakes.minCells");
+    }
+
+    [Fact]
+    public void Validate_LakeFillMaxCellsOutOfRange_IsError()
+    {
+        var profile = TestProfiles.CreateValid();
+        profile.Lakes = new LakeOptions { FillMaxCells = -1 };
+
+        AssertHasError(validator.Validate(profile), "lakes.fillMaxCells");
+
+        profile.Lakes.FillMaxCells = 65537;
+        AssertHasError(validator.Validate(profile), "lakes.fillMaxCells");
     }
 
     [Fact]

@@ -124,6 +124,7 @@ public sealed class RiverExtractor
     ///     never part of a lake component and a component that touches the ocean (in any of the
     ///     eight directions) is not a lake, because the sea is a fixed water plane at sea level
     ///     and a basin that opens onto it drains to it instead of standing at the basin's sill.
+    ///     A component smaller than <see cref="LakeOptions.MinCells" /> cells is left dry.
     /// </summary>
     /// <param name="map">Terrain map to update.</param>
     /// <param name="sillHeights">Sill-filled surface.</param>
@@ -133,7 +134,9 @@ public sealed class RiverExtractor
     {
         var width = profile.Width;
         var height = profile.Height;
+        var minCells = profile.Lakes?.MinCells ?? 0;
         var component = new int[width, height];
+        var componentSizes = new List<int> { 0 };
         var deepComponents = new HashSet<int>();
         var oceanAdjacentComponents = new HashSet<int>();
         var landLakes = new HashSet<int>();
@@ -149,12 +152,14 @@ public sealed class RiverExtractor
                 if (sillHeights[x, y] - map.Heights[x, y] < 1) continue;
 
                 ++componentCount;
+                componentSizes.Add(0);
                 queue.Clear();
                 queue.Enqueue((x, y));
                 component[x, y] = componentCount;
                 while (queue.Count > 0)
                 {
                     var (cx, cy) = queue.Dequeue();
+                    ++componentSizes[componentCount];
                     if (sillHeights[cx, cy] - map.Heights[cx, cy] >= LakeDepthThreshold)
                     {
                         deepComponents.Add(componentCount);
@@ -186,6 +191,7 @@ public sealed class RiverExtractor
                 var c = component[x, y];
                 if (c == 0 || !deepComponents.Contains(c)) continue;
                 if (oceanAdjacentComponents.Contains(c)) continue;
+                if (componentSizes[c] < minCells) continue;
 
                 map.IsLake[x, y] = true;
                 // A lake cell is water, not beach, for the same reason as river cells.

@@ -1108,6 +1108,31 @@ public class TestRiverExtractor
         Assert.False(map.IsLake[12, 12]);
     }
 
+    [Fact]
+    public void ExtractLakes_BasinSmallerThanMinimumCells_IsNotLake()
+    {
+        // A 5x5 basin (25 cells, six deep) is dropped at minCells 26 and kept at 25.
+        var (small, smallResult) = ExtractLakes(40, 40, m =>
+        {
+            for (var y = 8; y < 13; ++y)
+                for (var x = 8; x < 13; ++x)
+                    m.Heights[x, y] = 14;
+        }, minCells: 26);
+
+        Assert.Equal(0, smallResult.LakeCount);
+        Assert.False(small.IsLake[10, 10]);
+
+        var (kept, keptResult) = ExtractLakes(40, 40, m =>
+        {
+            for (var y = 8; y < 13; ++y)
+                for (var x = 8; x < 13; ++x)
+                    m.Heights[x, y] = 14;
+        }, minCells: 25);
+
+        Assert.Equal(1, keptResult.LakeCount);
+        Assert.True(kept.IsLake[10, 10]);
+    }
+
     /// <summary>
     ///     Builds a flat synthetic map, applies the given carve, and runs lake extraction over
     ///     its sill surface (no river options, so extraction stops after lakes).
@@ -1115,9 +1140,10 @@ public class TestRiverExtractor
     /// <param name="width">Map width.</param>
     /// <param name="height">Map height.</param>
     /// <param name="carve">Carve applied to the flat surface of height 20.</param>
+    /// <param name="minCells">Minimum lake cell count, or zero to leave lakes unconfigured.</param>
     /// <returns>The map and the extraction result.</returns>
     private static (TerrainMap Map, RiverExtractionResult Result) ExtractLakes(int width, int height,
-        Action<TerrainMap> carve)
+        Action<TerrainMap> carve, int minCells = 0)
     {
         var map = new TerrainMap
         {
@@ -1159,6 +1185,7 @@ public class TestRiverExtractor
             Receiver = new int[width, height],
             Accumulation = new int[width, height]
         };
+        if (minCells > 0) profile.Lakes = new LakeOptions { MinCells = minCells };
         var result = new RiverExtractor(Seed).Extract(map, (int[,])sills.Clone(), sills, routing, profile);
         return (map, result);
     }

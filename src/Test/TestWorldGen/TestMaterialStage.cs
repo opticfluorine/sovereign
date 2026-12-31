@@ -101,14 +101,14 @@ public class TestMaterialStage
     }
 
     [Fact]
-    public void Apply_CliffCell_SurfaceMatchesSubSurface()
+    public void Apply_CliffCell_KeepsSurfaceTemplate()
     {
         var map = TestTerrainMaps.Create(Size, Size);
         map.IsCliff[3, 3] = true;
         var materials = Apply(UniformBiomes(BiomeId.Grassland), map);
 
-        Assert.Equal(materials.SubSurfaceTemplate[3, 3], materials.SurfaceTemplate[3, 3]);
-        Assert.Equal("Dirt", materials.SurfaceTemplate[3, 3]);
+        Assert.Equal("Grass", materials.SurfaceTemplate[3, 3]);
+        Assert.Equal("Dirt", materials.SubSurfaceTemplate[3, 3]);
     }
 
     [Fact]

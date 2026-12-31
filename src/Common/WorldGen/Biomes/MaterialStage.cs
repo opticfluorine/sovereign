@@ -71,7 +71,6 @@ public sealed class MaterialStage
                 var biome = biomes.Biome[x, y];
                 AssignMaterials(map, options, definitions, beach, nearLand, biome, x, y,
                     out surface[x, y], out subSurface[x, y], out depth[x, y]);
-                if (map.IsCliff[x, y]) surface[x, y] = subSurface[x, y];
                 modifier[x, y] = ModifierOf(seed, x, y);
             }
         });
