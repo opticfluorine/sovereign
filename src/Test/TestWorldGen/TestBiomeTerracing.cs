@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Sovereign.WorldGen;
 using Sovereign.WorldGen.Biomes;
 using Sovereign.WorldGen.Noise;
@@ -151,5 +153,59 @@ public class TestBiomeTerracing
         var stepped = Shape(Profile(4), false);
 
         Assert.Equal(baseline.Heights, stepped.Heights);
+    }
+
+    /// <summary>
+    ///     The pipeline itself must sample the climate once and pass it into terrain
+    ///     shaping. The stage tests above hand the climate in by hand, so a dropped
+    ///     argument at either pipeline call site — the plain path or the layout path, which
+    ///     samples the climate per layout attempt — would silently disable terracing with
+    ///     the default tier still green. Measured at the 128 footprint with every biome
+    ///     step set to 4: plain lands 7,123 of 7,123 non-river above-sea cells on the
+    ///     4-block grid (5,497 of 7,102 off it when steps are zero), layout 7,876 of 7,876.
+    /// </summary>
+    /// <param name="withLayout">Whether to run the layout pipeline path.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Plan_TerracesLandHeights_ThroughPipeline(bool withLayout)
+    {
+        var profile = withLayout
+            ? TestProfiles.CreateSmall128ThreeLands()
+            : TestProfiles.CreateSmall128Biomes();
+        foreach (var definition in profile.Biomes!.Definitions.Values)
+        {
+            definition.TerraceStep = 4;
+        }
+
+        using var retained = RetainedPlan.Run(profile, "terrace128", Seed);
+        var map = retained.Plan.Terrain;
+        var checkedCells = 0;
+        var offenders = new List<string>();
+        for (var y = 0; y < map.Height; ++y)
+        {
+            for (var x = 0; x < map.Width; ++x)
+            {
+                // River channels are carved after shaping (MarkRiver lowers the bed two
+                // blocks, WidenRivers stamps side cells), so they leave the grid by design.
+                if (map.IsOcean[x, y] || map.IsRiver[x, y]) continue;
+
+                var height = map.Heights[x, y];
+                var relative = height - profile.SeaLevelZ;
+                if (relative < 0) continue;
+
+                ++checkedCells;
+                if (relative % 4 != 0 && height != profile.SurfaceMaxZ)
+                {
+                    offenders.Add($"({x},{y}) height {height}");
+                }
+            }
+        }
+
+        Assert.True(checkedCells > 5000,
+            $"Only {checkedCells} terraced land cells checked; the fixture is too small to be meaningful.");
+        Assert.True(offenders.Count == 0,
+            $"{offenders.Count} of {checkedCells} above-sea land cells are off the 4-block terrace grid " +
+            $"(climate not passed into shaping?): {string.Join("; ", offenders.Take(8))}");
     }
 }
