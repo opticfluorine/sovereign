@@ -113,7 +113,7 @@ public class TestWorldGenPipeline
     ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "8F312382B9AC0F430C32A4EE95FCB634491EC5537406A5C8EEC62C4EDA0AF5D7";
+        "D3AC8130C3F552D14580CF9B5F0781E67D2906F524613521BDB1971E8B29C4F9";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -161,7 +161,7 @@ public class TestWorldGenPipeline
     ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "81BFA1E1A9C850EDE091199846946CA0AD98725994C175CD8A65FAF77818B207";
+        "B7265FC392BC7A9442510139DA35284A7194985B7AE73290AF6705DFB042BEB9";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -209,7 +209,7 @@ public class TestWorldGenPipeline
     ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "74548AB9B11AAADDFAF80D05E063D9EF4E610ED187839066FB10AFFE7789D024";
+        "6200FC64F427C96784957016F204732E011CF2A6647A5F7A86FBAF774CBE4491";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -979,7 +979,7 @@ public class TestWorldGenPipeline
     ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "F5C399D19A8138A89041E2A6E523AF476958E17255379E646A03AA8416E775EF";
+        "F1176F6A61A7FD07D80FD2E1E323283251B5E7A431FA64664A1F94FB4E7917CA";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -1026,7 +1026,7 @@ public class TestWorldGenPipeline
     ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "1FD0669FF11C4E85AFB7E91BFDD1313C6F2D8D1A14A63E9814C01C7052236AE2";
+        "987783F5E5DD8EA91CC7C913EE54B773FE309ADA4ADBDC798434B1B6850B606E";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()

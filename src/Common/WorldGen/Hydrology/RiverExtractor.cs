@@ -362,6 +362,9 @@ public sealed class RiverExtractor
     ///     A fall starts at its lip cells: river cells with a cardinal water neighbour at
     ///     least <see cref="WaterFallMinDrop" /> lower, or with their flow receiver on dry
     ///     ground at least that far below the water surface (a lane running off a bank).
+    ///     A shallower drop is only handled when its lip cells do not fill a rectangle: a
+    ///     protruding lip cell is carved back to the lower surface so the step line is
+    ///     straight, instead of filling the box forward with new water.
     ///     Lip cells that touch (8-connected)
     ///     and drop to the same level are one waterfall; its rectangle is their bounding
     ///     box, and every column in that box becomes a waterfall column: its terrain is
@@ -471,12 +474,14 @@ public sealed class RiverExtractor
                     var upperZ = WaterTop(x, y, heights);
                     int minX = x, maxX = x, minY = y, maxY = y;
                     var cells = 0;
+                    var lipCells = new List<(int X, int Y)>();
                     visited[x, y] = true;
                     queue.Enqueue((x, y));
                     while (queue.Count > 0)
                     {
                         var (cx, cy) = queue.Dequeue();
                         ++cells;
+                        if (lipLevel[cx, cy] != 0) lipCells.Add((cx, cy));
                         if (cx < minX) minX = cx;
                         if (cx > maxX) maxX = cx;
                         if (cy < minY) minY = cy;
@@ -501,11 +506,40 @@ public sealed class RiverExtractor
                         }
                     }
 
-                    // A shallow drop only counts when its columns do not already fill
-                    // their rectangle: a lip set that is its own rectangle needs no fill,
-                    // while a diagonal pair or L leaves a seam to carry through.
+                    // A shallow drop is left alone when its lip cells already fill their
+                    // rectangle (a straight step). A diagonal pair or L-shaped lip set is
+                    // straightened by carving the protruding lip cell back to the lower
+                    // surface rather than filling the box forward: the water then steps
+                    // down along a straight edge without reaching past the ground it sits
+                    // on. Only if no cell protrudes does it fall through to the rectangle.
                     var spans = (maxX - minX + 1) * (maxY - minY + 1);
-                    if (upperZ - lowerZ < WaterFallMinDrop && spans == cells) continue;
+                    if (upperZ - lowerZ < WaterFallMinDrop)
+                    {
+                        if (spans == cells) continue;
+                        var carvedBack = false;
+                        foreach (var (lx, ly) in lipCells)
+                        {
+                            for (var d = 0; d < 4; ++d)
+                            {
+                                var nx = lx + Neighbour8[d].X;
+                                var ny = ly + Neighbour8[d].Y;
+                                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                                if (nx >= minX && nx <= maxX && ny >= minY && ny <= maxY) continue;
+                                var level = IsWater(nx, ny) ? WaterTop(nx, ny, heights) : heights[nx, ny];
+                                if (level > lowerZ) continue;
+                                map.Heights[lx, ly] = Math.Max(lowerZ - RiverChannelDepth, minFloor);
+                                carvedBack = true;
+                                break;
+                            }
+                        }
+
+                        if (carvedBack)
+                        {
+                            anyProcessed = true;
+                            continue;
+                        }
+                    }
+
                     anyProcessed = true;
 
                     if (map.WaterfallSurfaceZ is null)

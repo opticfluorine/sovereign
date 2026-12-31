@@ -1453,25 +1453,26 @@ public class TestRiverExtractor
     }
 
     [Fact]
-    public void BuildWaterfalls_TreatsDiagonalShallowLipsAsOneRectangle()
+    public void BuildWaterfalls_CarvesBackProtrudingShallowLip()
     {
         const int width = 32;
         const int height = 32;
         var map = MakeWaterfallMap(width, height, 24);
-        // Drop of two: high columns (10,10) and (11,11) are diagonal around the low corner
-        // (11,10); the lip columns do not fill their 2x2 rectangle, so the whole rectangle
-        // becomes the fall.
-        foreach (var (x, y) in new[] { (10, 10), (11, 11) })
-        {
-            map.IsRiver[x, y] = true;
-            map.Heights[x, y] = 16;
-            map.RiverWidth[x, y] = 2;
-        }
-
-        foreach (var (x, y) in new[] { (11, 10), (11, 9) })
+        // Drop of one with a diagonal lip pair: (10,10) and (11,11) touch only at the
+        // corner (11,10). (10,10) protrudes over the lower river (10,9), so it is carved
+        // back to the lower surface; the remaining lip cells (10,11) and (11,11) form a
+        // straight step, which is left as ordinary river.
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 11) })
         {
             map.IsRiver[x, y] = true;
             map.Heights[x, y] = 14;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        foreach (var (x, y) in new[] { (11, 10), (10, 9), (11, 9) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 13;
             map.RiverWidth[x, y] = 2;
         }
 
@@ -1479,13 +1480,13 @@ public class TestRiverExtractor
         var routing = MakeWaterfallRouting(width, height);
         RiverExtractor.BuildWaterfalls(map, routing, profile);
 
-        Assert.NotNull(map.WaterfallSurfaceZ);
-        foreach (var (x, y) in new[] { (10, 10), (11, 10), (10, 11), (11, 11) })
-        {
-            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
-            Assert.Equal(15, map.Heights[x, y]);
-            Assert.Equal(18, map.WaterfallSurfaceZ![x, y]);
-        }
+        Assert.Null(map.WaterfallSurfaceZ);
+        Assert.Equal(13, map.Heights[10, 10]);
+        Assert.Equal(13, map.Heights[11, 10]);
+        Assert.Equal(14, map.Heights[10, 11]);
+        Assert.Equal(14, map.Heights[11, 11]);
+        Assert.Equal(13, map.Heights[10, 9]);
+        Assert.Equal(13, map.Heights[11, 9]);
     }
 
     [Fact]
