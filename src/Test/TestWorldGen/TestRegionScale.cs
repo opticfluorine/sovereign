@@ -45,6 +45,14 @@ public sealed class FullScaleFixture : IDisposable
     public const ulong Seed = 12345;
 
     /// <summary>
+    ///     Surface mouths enabled on the region plan. The shipped profile sets
+    ///     <c>surfaceMouths</c> to 0, so the mouth contract would be checked vacuously;
+    ///     the fixture turns two mouths on (the entrance fixture overrides its entrance
+    ///     count the same way) so the mouth contract stays covered at region scale.
+    /// </summary>
+    public const int MouthCount = 2;
+
+    /// <summary>
     ///     Footprint side of the region-scale plan. The shipped profile is 2048; a 2048
     ///     plan peaks near 7 GB resident because every pipeline stage allocates
     ///     footprint-sized intermediate fields. Quarter-scale keeps the shipped terrain
@@ -62,6 +70,7 @@ public sealed class FullScaleFixture : IDisposable
         var profile = new ProfileLoader(ShippedProfileDirectory()).Load("threelands");
         profile.Width = Footprint;
         profile.Height = Footprint;
+        profile.Caves!.SurfaceMouths = MouthCount;
         Plan = RetainedPlan.Run(profile, "threelands", Seed);
     }
 
@@ -273,36 +282,136 @@ public class TestRegionScale
     }
 
     /// <summary>
-    ///     Every cave mouth is open to the sky in the committed segments, with a solid
-    ///     floor beneath it. Fails loudly when no mouth was placed so the invariant is
-    ///     never checked vacuously.
+    ///     Every cave mouth is a 2x2 spiral staircase down to the shallowest cave level,
+    ///     asserted on committed segment blocks: each stair column carries the step-Z ladder
+    ///     its spiral position prescribes (base + i + 1, then every 4 blocks up to the
+    ///     surface), each step's headroom above it is carved air, its tread stays solid
+    ///     wherever the cavern opening does not already carve that block, the shaft bottoms
+    ///     out on a solid floor, and the top step sits flush with the surface under open
+    ///     sky. Fails loudly when no mouth was placed so the invariant is never checked
+    ///     vacuously. The mouth count comes from the fixture override, so the contract stays
+    ///     covered even when the shipped profile disables mouths.
     /// </summary>
     [Fact]
-    public void CaveMouths_AreOpenToTheSkyWithSolidFloor()
+    public void CaveMouths_AreSpiralStairsOpenToTheSky()
     {
         var plan = Plan.Plan;
         var caves = plan.Caves;
         Assert.NotNull(caves);
         Assert.NotEmpty(caves!.MouthList);
 
+        var level = caves.Levels[0];
+        var offenders = new List<string>();
+
         foreach (var mouth in caves.MouthList)
         {
-            for (var my = mouth.Y; my <= mouth.Y + 1; ++my)
+            var columns = new (int X, int Y)[]
             {
-                for (var mx = mouth.X; mx <= mouth.X + 1; ++mx)
+                (mouth.X, mouth.Y), (mouth.X + 1, mouth.Y),
+                (mouth.X, mouth.Y + 1), (mouth.X + 1, mouth.Y + 1)
+            };
+
+            Assert.True(mouth.Columns.Count > 0,
+                $"Mouth at ({mouth.X},{mouth.Y}) has no stair columns (legacy full shaft).");
+            Assert.True(mouth.Columns.Count == mouth.Columns.Select(c => (c.X, c.Y)).Distinct().Count(),
+                $"Mouth at ({mouth.X},{mouth.Y}) lists a stair column twice.");
+
+            for (var i = 0; i < columns.Length; ++i)
+            {
+                var (cx, cy) = columns[i];
+                var expectedSteps = new List<int>();
+                for (var z = mouth.FloorZ + i + 1; z <= mouth.SurfaceZ; z += 4) expectedSteps.Add(z);
+
+                var column = mouth.Columns.SingleOrDefault(c => c.X == cx && c.Y == cy);
+                if (expectedSteps.Count == 0)
                 {
-                    var h = plan.Terrain.Heights[mx, my];
-                    for (var z = mouth.FloorZ + 1; z <= h; ++z)
+                    if (column is not null)
                     {
-                        var block = BlockAt(mx, my, z);
-                        Assert.True(block == Air,
-                            $"Mouth column ({mx},{my}) z={z} should be open, got {block}");
+                        offenders.Add($"mouth ({mouth.X},{mouth.Y}): unexpected column ({cx},{cy})");
+                    }
+                    continue;
+                }
+
+                if (column is null)
+                {
+                    offenders.Add($"mouth ({mouth.X},{mouth.Y}): no stair column at ({cx},{cy})");
+                    continue;
+                }
+
+                if (!expectedSteps.SequenceEqual(column.StepZs))
+                {
+                    offenders.Add(
+                        $"mouth ({mouth.X},{mouth.Y}) column ({cx},{cy}) steps " +
+                        $"[{string.Join(",", column.StepZs)}] != [{string.Join(",", expectedSteps)}]");
+                }
+
+                foreach (var stepZ in column.StepZs)
+                {
+                    for (var z = stepZ + 1; z <= stepZ + mouth.Headroom; ++z)
+                    {
+                        var block = BlockAt(cx, cy, z);
+                        if (block != Air)
+                        {
+                            offenders.Add(
+                                $"mouth ({mouth.X},{mouth.Y}) column ({cx},{cy}) step z={stepZ}: " +
+                                $"headroom z={z} is {block}");
+                        }
                     }
 
-                    Assert.NotEqual(Air, BlockAt(mx, my, mouth.FloorZ));
+                    // Below the cavern opening band the step's tread must be solid; inside
+                    // the band the level's own carve legitimately opens it.
+                    var insideCavernOpening = stepZ <= level.FloorZ[cx, cy] + level.CarveHeight[cx, cy];
+                    if (!insideCavernOpening && BlockAt(cx, cy, stepZ) == Air)
+                    {
+                        offenders.Add(
+                            $"mouth ({mouth.X},{mouth.Y}) column ({cx},{cy}) step z={stepZ}: tread is air");
+                    }
+                }
+            }
+
+            // The mouth bottoms out on the shallowest level: its forced-open 2x2 band is
+            // air over a solid cavern floor.
+            foreach (var (cx, cy) in columns)
+            {
+                for (var z = mouth.FloorZ + 1; z <= mouth.FloorZ + mouth.Headroom; ++z)
+                {
+                    var block = BlockAt(cx, cy, z);
+                    if (block != Air)
+                    {
+                        offenders.Add(
+                            $"mouth ({mouth.X},{mouth.Y}): cavern opening ({cx},{cy}) z={z} is {block}");
+                    }
+                }
+
+                if (BlockAt(cx, cy, mouth.FloorZ) == Air)
+                {
+                    offenders.Add(
+                        $"mouth ({mouth.X},{mouth.Y}): floor at ({cx},{cy}) z={mouth.FloorZ} is air");
+                }
+            }
+
+            // The top step is flush with the surface and open to the sky.
+            var topZ = mouth.Columns.SelectMany(c => c.StepZs).DefaultIfEmpty(int.MinValue).Max();
+            if (topZ != mouth.SurfaceZ)
+            {
+                offenders.Add($"mouth ({mouth.X},{mouth.Y}): top step z={topZ} != SurfaceZ {mouth.SurfaceZ}");
+                continue;
+            }
+
+            var top = mouth.Columns.First(c => c.StepZs.Contains(topZ));
+            for (var z = topZ + 1; z <= topZ + mouth.Headroom; ++z)
+            {
+                var block = BlockAt(top.X, top.Y, z);
+                if (block != Air)
+                {
+                    offenders.Add(
+                        $"mouth ({mouth.X},{mouth.Y}): sky above top step ({top.X},{top.Y}) z={z} is {block}");
                 }
             }
         }
+
+        Assert.True(offenders.Count == 0,
+            $"{offenders.Count} cave mouth contract violations: {string.Join("; ", offenders.Take(8))}");
     }
 
     /// <summary>

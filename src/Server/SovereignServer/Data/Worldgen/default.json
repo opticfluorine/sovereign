@@ -21,8 +21,9 @@
     "minLength": 64
   },
   "caves": {
-    "pathsPerLevelPair": 3,
-    "surfaceMouths": 2,
+    "pathsPerLevelPair": 16,
+    "surfaceMouths": 0,
+    "surfaceEntrances": 32,
     "porosity": 0.28,
     "maxMouthDepthZ": 48
   },

@@ -191,10 +191,20 @@ public sealed class SegmentView
 
         foreach (var mouth in caves.MouthList)
         {
-            if (x >= mouth.X && x <= mouth.X + 1 && y >= mouth.Y && y <= mouth.Y + 1
-                && z >= mouth.FloorZ + 1 && z <= mouth.SurfaceZ)
+            if (x < mouth.X || x > mouth.X + 1 || y < mouth.Y || y > mouth.Y + 1) continue;
+            if (mouth.Columns.Count == 0)
             {
-                return true;
+                if (z >= mouth.FloorZ + 1 && z <= mouth.SurfaceZ) return true;
+                continue;
+            }
+
+            foreach (var column in mouth.Columns)
+            {
+                if (column.X != x || column.Y != y) continue;
+                foreach (var stepZ in column.StepZs)
+                {
+                    if (z >= stepZ + 1 && z <= stepZ + mouth.Headroom) return true;
+                }
             }
         }
 
