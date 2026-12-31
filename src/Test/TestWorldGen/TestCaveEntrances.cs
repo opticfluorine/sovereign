@@ -109,12 +109,14 @@ public class TestCaveEntrances
     }
 
     /// <summary>
-    ///     The mouth is an opening in a hillside face, not a pit: the surface block of
-    ///     the cell one step uphill of the entrance (opposite the face heading) is
-    ///     solid, and the entrance column is air from its floor up through the surface.
+    ///     The mouth is a walk-in opening in a face, not a pit. The entrance column is air
+    ///     from its floor through the opening. A slope mouth is cut through the surface
+    ///     with a solid uphill lip; a cliff mouth (terrace riser) is a covered doorway:
+    ///     the block above the opening stays solid and the shelf the mouth faces sits
+    ///     exactly at the mouth floor.
     /// </summary>
     [Fact]
-    public void Mouths_AreWalkInsInAHillsideFace()
+    public void Mouths_AreWalkInsInAFace()
     {
         var caves = Plan.Plan.Caves!;
         var terrain = Plan.Plan.Terrain;
@@ -122,20 +124,51 @@ public class TestCaveEntrances
         var offenders = new List<string>();
         foreach (var tube in caves.Entrances)
         {
-            var (lx, ly) = (tube.EntranceX - tube.HeadingX, tube.EntranceY - tube.HeadingY);
-            var lip = BlockAt(lx, ly, terrain.Heights[lx, ly]);
-            if (lip == Air)
-            {
-                offenders.Add($"tube ({tube.EntranceX},{tube.EntranceY}): lip ({lx},{ly}) open to the sky");
-            }
-
             var entrance = tube.Cells[0];
-            for (var z = entrance.FloorZ + 1; z <= terrain.Heights[entrance.X, entrance.Y]; ++z)
+            var top = entrance.FloorZ + entrance.Height;
+            for (var z = entrance.FloorZ + 1; z <= top; ++z)
             {
                 if (BlockAt(entrance.X, entrance.Y, z) != Air)
                 {
                     offenders.Add($"tube ({tube.EntranceX},{tube.EntranceY}): " +
                                   $"entrance column blocked at z={z}");
+                }
+            }
+
+            var surfaceZ = terrain.Heights[entrance.X, entrance.Y];
+            var (ax, ay) = (entrance.X + tube.HeadingX, entrance.Y + tube.HeadingY);
+            if (top >= surfaceZ)
+            {
+                // Slope mouth: the mouth is open through the surface and the cell one step
+                // uphill of the entrance (opposite the heading) is a solid lip.
+                var (lx, ly) = (tube.EntranceX - tube.HeadingX, tube.EntranceY - tube.HeadingY);
+                if (BlockAt(lx, ly, terrain.Heights[lx, ly]) == Air)
+                {
+                    offenders.Add($"tube ({tube.EntranceX},{tube.EntranceY}): " +
+                                  $"lip ({lx},{ly}) open to the sky");
+                }
+            }
+            else
+            {
+                // Cliff mouth: a covered doorway under a lintel, facing a lower shelf whose
+                // surface is the mouth floor (no step) at least four blocks below.
+                if (BlockAt(entrance.X, entrance.Y, top + 1) == Air)
+                {
+                    offenders.Add($"tube ({tube.EntranceX},{tube.EntranceY}): " +
+                                  $"cliff mouth lintel z={top + 1} open");
+                }
+
+                if (terrain.Heights[ax, ay] != entrance.FloorZ)
+                {
+                    offenders.Add($"tube ({tube.EntranceX},{tube.EntranceY}): " +
+                                  $"cliff mouth faces ({ax},{ay}) at z={terrain.Heights[ax, ay]}, " +
+                                  $"not its floor {entrance.FloorZ}");
+                }
+
+                if (surfaceZ - terrain.Heights[ax, ay] < 4)
+                {
+                    offenders.Add($"tube ({tube.EntranceX},{tube.EntranceY}): " +
+                                  $"cliff face too low ({surfaceZ} -> {terrain.Heights[ax, ay]})");
                 }
             }
         }

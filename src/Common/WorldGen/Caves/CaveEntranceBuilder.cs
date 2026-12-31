@@ -25,10 +25,13 @@ namespace Sovereign.WorldGen.Caves;
 
 /// <summary>
 ///     Places hillside cave entrances: one carved tube per entrance, walked from a
-///     qualifying hillside face downhill into the rock with a seeded meander and a
-///     steady descent, ending inside a cavern of the shallowest level when the path
-///     happens on one and blind otherwise. Tubes are carved independently of the
-///     per-level open mask so they cross Z freely; the assembler carves both.
+///     qualifying face into the rock with a seeded meander and a steady descent, ending
+///     inside a cavern of the shallowest level when the path happens on one and blind
+///     otherwise. A face is either a walkable hillside slope (the mouth is an open lip and
+///     the tube walks downhill along the surface) or a terrace riser cliff (the mouth is a
+///     covered two-block doorway at the base of the riser and the tube walks into the
+///     cliff). Tubes are carved independently of the per-level open mask so they cross Z
+///     freely; the assembler carves both.
 /// </summary>
 public sealed class CaveEntranceBuilder
 {
@@ -39,6 +42,15 @@ public sealed class CaveEntranceBuilder
     ///     a median 2-3 block drop over the next 6 cells downhill (a 1:2 to 1:3 slope).
     /// </summary>
     private const int FaceDropBlocks = 4;
+
+    /// <summary>
+    ///     Surface drop in blocks over ONE cell, in a cardinal direction, that qualifies a
+    ///     cell as a terrace face (cliff riser). Four blocks leaves a two-block lintel over
+    ///     the two-block doorway; three also clears a lintel but turns every lowest terrace
+    ///     step into a site — measured on terraced threelands-1024 seed 12345, 6,403 valid
+    ///     sites at 3 against 445 at 4 (raw cell-directions 70,094 against 8,742).
+    /// </summary>
+    private const int CliffFaceDropBlocks = 4;
 
     /// <summary>
     ///     Half-length in cells of the surface difference that measures a hillside face.
@@ -135,18 +147,17 @@ public sealed class CaveEntranceBuilder
         Shuffle(sites, ref state);
         var placed = new List<(int X, int Y)>();
 
-        foreach (var (x, y) in sites)
+        foreach (var site in sites)
         {
             if (tubes.Count >= options.SurfaceEntrances) break;
-            if (FaceDirection(terrain, x, y) is not { } heading) continue;
-            var (faceDx, faceDy) = CaveTubeWalk.Headings[heading];
-            if (!SiteClear(terrain, biomes, options, x, y, faceDx, faceDy)) continue;
+            var (x, y) = (site.X, site.Y);
+            if (!SiteClear(terrain, biomes, options, site)) continue;
             if (placed.Any(p => Math.Max(Math.Abs(p.X - x), Math.Abs(p.Y - y)) < MinEntranceSpacing))
             {
                 continue;
             }
 
-            var tube = WalkTube(x, y, heading, level, terrain, waterClear, noise,
+            var tube = WalkTube(site, level, terrain, waterClear, noise,
                 SeedDerivation.DeriveSubSeed(seed, $"Tube{tubes.Count}"));
             if (tube.Cells.Count < MinDescentRun) continue;
             tubes.Add(tube);
@@ -157,19 +168,31 @@ public sealed class CaveEntranceBuilder
     }
 
     /// <summary>
-    ///     Enumerates every cell that passes the hillside-face geometry rule.
+    ///     Enumerates every cell that passes either face geometry rule: a walkable hillside
+    ///     slope (<see cref="FaceDirection" />) or a terrace riser cliff
+    ///     (<see cref="CliffDirection" />). Slope sites take precedence so terrain without
+    ///     cliffs enumerates exactly as before.
     /// </summary>
     /// <param name="terrain">Terrain map.</param>
-    /// <returns>Face cell coordinates.</returns>
-    private static List<(int X, int Y)> FaceSites(TerrainMap terrain)
+    /// <returns>Face sites.</returns>
+    private static List<FaceSite> FaceSites(TerrainMap terrain)
     {
-        var sites = new List<(int X, int Y)>();
+        var sites = new List<FaceSite>();
         for (var y = FaceStepCells + 1; y < terrain.Height - FaceStepCells - 1; ++y)
         {
             for (var x = FaceStepCells + 1; x < terrain.Width - FaceStepCells - 1; ++x)
             {
                 if (terrain.IsOcean[x, y]) continue;
-                if (FaceDirection(terrain, x, y) is not null) sites.Add((x, y));
+                if (FaceDirection(terrain, x, y) is { } heading)
+                {
+                    var floorZ = terrain.Heights[x, y] - EntranceFloorDepth;
+                    sites.Add(new FaceSite(x, y, heading, floorZ, false));
+                }
+                else if (CliffDirection(terrain, x, y) is { } cliff)
+                {
+                    var (dx, dy) = CaveTubeWalk.Headings[cliff.Heading];
+                    sites.Add(new FaceSite(x, y, cliff.Heading, terrain.Heights[x + dx, y + dy], true));
+                }
             }
         }
 
@@ -182,7 +205,7 @@ public sealed class CaveEntranceBuilder
     /// </summary>
     /// <param name="sites">Sites, shuffled in place.</param>
     /// <param name="state">Jitter stream state.</param>
-    private static void Shuffle(List<(int X, int Y)> sites, ref ulong state)
+    private static void Shuffle(List<FaceSite> sites, ref ulong state)
     {
         for (var i = sites.Count - 1; i > 0; --i)
         {
@@ -199,21 +222,26 @@ public sealed class CaveEntranceBuilder
     ///     at the length cap, or when the next cell would violate the water rule or the
     ///     level floor; the last case and the cap end blind.
     /// </summary>
-    /// <param name="x">Face cell X coordinate.</param>
-    /// <param name="y">Face cell Y coordinate.</param>
-    /// <param name="heading">Downhill heading as a heading index.</param>
+    /// <param name="site">The qualifying face site.</param>
     /// <param name="level">Shallowest level's carved map.</param>
     /// <param name="terrain">Terrain map.</param>
     /// <param name="waterClear">Per-cell: true where no water lies within the bank radius.</param>
     /// <param name="noise">Ceiling-profile noise, shared across tubes.</param>
     /// <param name="seed">Sub-seed of this tube's meander.</param>
     /// <returns>The walked tube.</returns>
-    private CaveEntranceTube WalkTube(int x, int y, int heading, CaveLevelMap level,
+    private CaveEntranceTube WalkTube(FaceSite site, CaveLevelMap level,
         TerrainMap terrain, bool[,] waterClear, SeededNoise noise, ulong seed)
     {
-        var faceHeading = heading;
+        var (x, y) = (site.X, site.Y);
+        var faceHeading = site.DownhillHeading;
         var surfaceZ = terrain.Heights[x, y];
-        var floorZ = surfaceZ - EntranceFloorDepth;
+        var floorZ = site.MouthFloorZ;
+        // A slope mouth is open at the face and the tunnel walks down the hillside; a cliff
+        // mouth is a covered doorway at the foot of the riser, so the tunnel walks INTO the
+        // cliff (opposite the face's downhill direction).
+        var heading = site.Cliff
+            ? (faceHeading + CaveTubeWalk.Headings.Length / 2) % CaveTubeWalk.Headings.Length
+            : faceHeading;
         var cells = new List<CaveTubeCell>();
         var visited = new HashSet<(int X, int Y)> { (x, y) };
         var rng = seed;
@@ -231,11 +259,20 @@ public sealed class CaveEntranceBuilder
         for (var step = 0; step < MaxDescentSteps; ++step)
         {
             var surfaceHere = terrain.Heights[cx, cy];
-            var roofBlocks = Math.Min(RoofMinBlocks, step / RoofRampCells);
+            // A cliff mouth starts under a lintel, so its roof ramp starts at one block;
+            // a slope mouth is open to the sky at the face and ramps up from zero.
+            var roofBlocks = site.Cliff
+                ? Math.Min(RoofMinBlocks, 1 + step / RoofRampCells)
+                : Math.Min(RoofMinBlocks, step / RoofRampCells);
             var maxCeiling = surfaceHere - roofBlocks - floorZ;
             if (maxCeiling < CaveEntranceTube.MinHeight) break;
+            // The mouth itself is a minimum-clearance doorway: two blocks high inside the
+            // ramp zone, growing with the fBm profile only once the roof has thickened.
+            var heightCap = site.Cliff && step < RoofRampCells
+                ? CaveEntranceTube.MinHeight
+                : CaveEntranceTube.MaxHeight;
             var height = Math.Clamp(CaveTubeWalk.CeilingHeight(noise, step),
-                CaveEntranceTube.MinHeight, Math.Min(maxCeiling, CaveEntranceTube.MaxHeight));
+                CaveEntranceTube.MinHeight, Math.Min(maxCeiling, heightCap));
             cells.Add(new CaveTubeCell { X = cx, Y = cy, FloorZ = floorZ, Height = height });
 
             if (floorZ <= level.FloorZ[cx, cy])
@@ -248,7 +285,9 @@ public sealed class CaveEntranceBuilder
             // first candidate that can host the tube without breaching wins. Hosting the
             // tube means the ceiling fits at MinHeight under the roof gradient, and the
             // floor falls at most one block to get there.
-            var nextRoof = Math.Min(RoofMinBlocks, (step + 1) / RoofRampCells);
+            var nextRoof = site.Cliff
+                ? Math.Min(RoofMinBlocks, 1 + (step + 1) / RoofRampCells)
+                : Math.Min(RoofMinBlocks, (step + 1) / RoofRampCells);
             var pickStraight = (int)(SeedDerivation.Next(ref rng) % 16) < CaveTubeWalk.StraightStepsOutOf16;
             var bestTurn = 0;
             var bestDrop = 0;
@@ -427,21 +466,64 @@ public sealed class CaveEntranceBuilder
     }
 
     /// <summary>
+    ///     Determines the downhill heading of a terrace riser at the cell, or null when the
+    ///     cell is not a cliff face: some cardinal neighbour must lie at least
+    ///     <see cref="CliffFaceDropBlocks" /> blocks below the cell and be land. The steepest
+    ///     qualifying neighbour wins, ties broken by heading order.
+    /// </summary>
+    /// <param name="terrain">Terrain map.</param>
+    /// <param name="x">Cell X coordinate.</param>
+    /// <param name="y">Cell Y coordinate.</param>
+    /// <returns>Downhill heading index and drop, or null.</returns>
+    private static (int Heading, int Drop)? CliffDirection(TerrainMap terrain, int x, int y)
+    {
+        var h = terrain.Heights;
+        int? bestHeading = null;
+        var bestDrop = CliffFaceDropBlocks - 1;
+        foreach (var heading in new[] { 0, 2, 4, 6 })
+        {
+            var (dx, dy) = CaveTubeWalk.Headings[heading];
+            var nx = x + dx;
+            var ny = y + dy;
+            if (terrain.IsOcean[nx, ny]) continue;
+            var drop = h[x, y] - h[nx, ny];
+            if (drop <= bestDrop) continue;
+            bestDrop = drop;
+            bestHeading = heading;
+        }
+
+        return bestHeading is { } found ? (found, bestDrop) : null;
+    }
+
+    /// <summary>
+    ///     One candidate entrance site: the face cell, the downhill heading of the face, the Z
+    ///     of the mouth's floor block, and whether the face is a terrace riser cliff (a covered
+    ///     doorway walked into the cliff) rather than a walkable slope (an open lip walked down
+    ///     along the surface).
+    /// </summary>
+    /// <param name="X">Face cell X coordinate.</param>
+    /// <param name="Y">Face cell Y coordinate.</param>
+    /// <param name="DownhillHeading">Downhill heading index of the face.</param>
+    /// <param name="MouthFloorZ">Z of the mouth's floor block.</param>
+    /// <param name="Cliff">Whether the face is a cliff riser.</param>
+    private readonly record struct FaceSite(int X, int Y, int DownhillHeading, int MouthFloorZ, bool Cliff);
+
+    /// <summary>
     ///     Determines whether the entrance site passes the non-geometric validity rules:
-    ///     land, not beach or snowcap (also one cell uphill, where the face's lip sits),
-    ///     and no water within the profile's mouth land distance.
+    ///     land, not beach or snowcap (also one cell uphill, where the face's lip sits, and
+    ///     for a cliff mouth the lower shelf the mouth opens onto), and no water within the
+    ///     profile's mouth land distance.
     /// </summary>
     /// <param name="terrain">Terrain map.</param>
     /// <param name="biomes">Classified biome map, or null.</param>
     /// <param name="options">Cave options.</param>
-    /// <param name="x">Cell X coordinate.</param>
-    /// <param name="y">Cell Y coordinate.</param>
-    /// <param name="faceDx">Downhill face direction X.</param>
-    /// <param name="faceDy">Downhill face direction Y.</param>
+    /// <param name="site">Face site.</param>
     /// <returns>true if the site is valid.</returns>
     private static bool SiteClear(TerrainMap terrain, BiomeMap? biomes, CaveOptions options,
-        int x, int y, int faceDx, int faceDy)
+        FaceSite site)
     {
+        var (x, y) = (site.X, site.Y);
+        var (faceDx, faceDy) = CaveTubeWalk.Headings[site.DownhillHeading];
         if (terrain.IsOcean[x, y]) return false;
         if (HasWaterWithin(terrain, x, y, options.MouthMinLandDistance)) return false;
         // The uphill lip must be at least as high as the face cell: a dip behind the
@@ -449,8 +531,11 @@ public sealed class CaveEntranceBuilder
         // opening in a hillside.
         if (terrain.Heights[x - faceDx, y - faceDy] < terrain.Heights[x, y]) return false;
         if (biomes is null) return true;
-        return biomes.Biome[x, y] is not (BiomeId.Beach or BiomeId.Snowcap)
-               && biomes.Biome[x - faceDx, y - faceDy] is not (BiomeId.Beach or BiomeId.Snowcap);
+        if (biomes.Biome[x, y] is BiomeId.Beach or BiomeId.Snowcap) return false;
+        if (biomes.Biome[x - faceDx, y - faceDy] is BiomeId.Beach or BiomeId.Snowcap) return false;
+        // A cliff mouth opens onto the lower shelf, which is the player's approach.
+        return !site.Cliff
+               || biomes.Biome[x + faceDx, y + faceDy] is not (BiomeId.Beach or BiomeId.Snowcap);
     }
 
     /// <summary>
