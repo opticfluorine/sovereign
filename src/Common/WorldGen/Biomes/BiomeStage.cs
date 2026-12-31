@@ -157,19 +157,46 @@ public sealed class BiomeStage
     /// <param name="profile">World generation profile.</param>
     /// <param name="seed">Sub-seed for biome classification.</param>
     /// <param name="layout">Resolved layout fields whose temperature and moisture biases
-    /// shift the climate fields and whose mountain bias shifts the alpine and snowcap lines,
-    /// or null for the unbiased path.</param>
+    ///     shift the climate fields and whose mountain bias shifts the alpine and snowcap lines,
+    ///     or null for the unbiased path.</param>
+    /// <param name="cancellationToken">Token observed at stage boundaries.</param>
+    /// <param name="placement">Placement of the footprint inside a larger tiled world, or null
+    ///     for a single-tile world.</param>
+    /// <param name="climate">Pre-sampled climate fields for the same seed, layout, and
+    ///     placement, or null to sample them here. The terrain shaper samples them ahead of
+    ///     shaping so per-biome terracing can key on the prospective biome of each cell.</param>
     /// <returns>Biome map with every cell classified.</returns>
     public BiomeMap Apply(TerrainMap map, ContinentalnessResult continentalness,
         WorldGenProfile profile, ulong seed, LayoutFields? layout = null,
-        CancellationToken cancellationToken = default, WorldPlacement? placement = null)
+        CancellationToken cancellationToken = default, WorldPlacement? placement = null,
+        BiomeClimate? climate = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var width = profile.Width;
-        var height = profile.Height;
         var options = profile.Biomes
                       ?? throw new ArgumentException("The profile has no biomes section.", nameof(profile));
 
+        climate ??= SampleClimate(profile.Width, profile.Height, seed, layout, placement);
+
+        return Apply(map, continentalness, options, ResolveTable(options), climate.Temperature,
+            climate.Moisture, BuildThresholds(options, profile.SeaLevelZ, layout));
+    }
+
+    /// <summary>
+    ///     Samples the normalized temperature and moisture fields for a plan footprint. The
+    ///     fields depend only on the footprint geometry, the biomes sub-seed, and the layout
+    ///     biases, not on terrain heights, so the same instance can be shared by the terrain
+    ///     shaper and the biome classifier.
+    /// </summary>
+    /// <param name="width">Footprint width in blocks.</param>
+    /// <param name="height">Footprint height in blocks.</param>
+    /// <param name="seed">Biomes sub-seed.</param>
+    /// <param name="layout">Resolved layout fields carrying climate biases, or null.</param>
+    /// <param name="placement">Placement of the footprint inside a larger tiled world, or null
+    ///     for a single-tile world.</param>
+    /// <returns>Sampled climate fields.</returns>
+    public static BiomeClimate SampleClimate(int width, int height, ulong seed,
+        LayoutFields? layout, WorldPlacement? placement = null)
+    {
         var originX = 0;
         var originY = 0;
         var worldWidth = width;
@@ -205,8 +232,7 @@ public sealed class BiomeStage
             moisture = ApplyBias(moisture, moistureBias, ClimateBiasCoefficient);
         }
 
-        return Apply(map, continentalness, options, ResolveTable(options), temperature, moisture,
-            BuildThresholds(options, profile.SeaLevelZ, layout));
+        return new BiomeClimate { Temperature = temperature, Moisture = moisture };
     }
 
     /// <summary>
@@ -217,7 +243,7 @@ public sealed class BiomeStage
     /// <param name="seaLevelZ">Profile sea level in Z.</param>
     /// <param name="layout">Resolved layout fields, or null.</param>
     /// <returns>Threshold context, or null for the unshifted path.</returns>
-    private static ClimateThresholds? BuildThresholds(BiomeOptions options, int seaLevelZ,
+    internal static ClimateThresholds? BuildThresholds(BiomeOptions options, int seaLevelZ,
         LayoutFields? layout)
     {
         if (layout is null
@@ -480,7 +506,7 @@ public sealed class BiomeStage
     /// </summary>
     /// <param name="options">Biome options.</param>
     /// <returns>Resolved table.</returns>
-    private static BiomeId[,] ResolveTable(BiomeOptions options)
+    internal static BiomeId[,] ResolveTable(BiomeOptions options)
     {
         var table = options.Table;
         return new BiomeId[3, 3]

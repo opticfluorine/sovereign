@@ -75,6 +75,12 @@ public sealed class WorldGenProfile
     public RiverOptions? Rivers { get; set; }
 
     /// <summary>
+    ///     Lake generation options. Optional; null if absent from the profile, in which case
+    ///     every sufficiently deep closed basin is filled.
+    /// </summary>
+    public LakeOptions? Lakes { get; set; }
+
+    /// <summary>
     ///     Cave generation options. Optional; null if absent from the profile.
     /// </summary>
     public CaveOptions? Caves { get; set; }

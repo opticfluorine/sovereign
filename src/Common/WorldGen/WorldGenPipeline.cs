@@ -118,6 +118,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
 
         LayoutFields? layout = null;
         LayoutReport? layoutReport = null;
+        BiomeClimate? biomeClimate = null;
 
         Report(progress, "Terrain: sampling noise fields");
         terrainClock.Start();
@@ -126,7 +127,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
         TerrainShapeResult shape;
         if (profile.Layout is { IsActive: true } layoutOptions)
         {
-            (fields, continentalness, shape, layout, layoutReport) =
+            (fields, continentalness, shape, layout, layoutReport, biomeClimate) =
                 RunLayoutTerrain(profile, seed, layoutOptions, progress, cancellationToken,
                     placement);
         }
@@ -139,10 +140,16 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
                 profile.Height, profile.Terrain);
             cancellationToken.ThrowIfCancellationRequested();
 
+            var climate = profile.Biomes is null
+                ? null
+                : BiomeStage.SampleClimate(profile.Width, profile.Height,
+                    SubSeed(seed, "Biomes"), null, placement);
+
             Report(progress, "Terrain: shaping surface (0%)");
             shape = new TerrainShapeStage().Apply(fields, continentalness, profile,
-                SubSeed(seed, "TerrainShape"), null, null, cancellationToken);
+                SubSeed(seed, "TerrainShape"), null, null, cancellationToken, climate);
             Report(progress, "Terrain: shaping surface (100%)");
+            biomeClimate = climate;
         }
 
         terrainClock.Stop();
@@ -159,6 +166,11 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
 
         Report(progress, "Hydrology: filling depressions (0%)");
         hydrologyClock.Start();
+        if (profile.Lakes is { FillMaxCells: > 0 } pitFill)
+        {
+            PitFill.Fill(map, pitFill.FillMaxCells, cancellationToken);
+        }
+
         var filled = DepressionFill.BuildRoutingSurface(map.Heights, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         Report(progress, "Hydrology: filling depressions (50%)");
@@ -195,7 +207,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
             Report(progress, "Biomes: classifying biomes");
             biomesClock.Start();
             biomeMap = new BiomeStage().Apply(map, continentalness, profile,
-                SubSeed(seed, "Biomes"), layout, cancellationToken, placement);
+                SubSeed(seed, "Biomes"), layout, cancellationToken, placement, biomeClimate);
 
             Report(progress, "Biomes: assigning materials");
             materials = new MaterialStage().Apply(map, biomeMap, biomes,
@@ -332,7 +344,8 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
     ///     for a single-tile world.</param>
     /// <returns>Terrain fields, continentalness, shaped terrain, layout fields, and report.</returns>
     private static (TerrainFields Fields, ContinentalnessResult Continentalness,
-        TerrainShapeResult Shape, LayoutFields Layout, LayoutReport Report) RunLayoutTerrain(
+        TerrainShapeResult Shape, LayoutFields Layout, LayoutReport Report,
+        BiomeClimate? Climate) RunLayoutTerrain(
         WorldGenProfile profile, ulong seed, LayoutOptions options, Action<string>? progress,
         CancellationToken cancellationToken, WorldPlacement? placement = null)
     {
@@ -346,6 +359,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
         TerrainShapeResult bestShape = null!;
         LayoutFields bestLayout = null!;
         LayoutValidationResult? bestValidation = null;
+        BiomeClimate? bestClimate = null;
         IReadOnlyList<ResolvedAnchor>? previousAnchors = null;
         var attempts = 0;
 
@@ -381,8 +395,13 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
             cancellationToken.ThrowIfCancellationRequested();
 
             Report(progress, "Terrain: shaping surface (0%)");
+            var climate = profile.Biomes is null
+                ? null
+                : BiomeStage.SampleClimate(profile.Width, profile.Height,
+                    SubSeed(seed, "Biomes"), layout, placement);
             var shape = new TerrainShapeStage().Apply(fields, continentalness, profile,
-                SubSeed(seed, "TerrainShape"), layout, layout.Anchors, cancellationToken);
+                SubSeed(seed, "TerrainShape"), layout, layout.Anchors, cancellationToken,
+                climate);
             Report(progress, "Terrain: shaping surface (100%)");
 
             var validation = validator.Validate(shape.Map, layout.Anchors, warnings, connectivity);
@@ -394,6 +413,7 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
                 bestShape = shape;
                 bestLayout = layout;
                 bestValidation = validation;
+                bestClimate = climate;
             }
 
             if (validation.Success) break;
@@ -412,7 +432,8 @@ public sealed class WorldGenPipeline : IWorldGenPipeline
             warnings.Add(message);
         }
 
-        return (bestFields, bestContinentalness, bestShape, bestLayout, bestValidation.Report);
+        return (bestFields, bestContinentalness, bestShape, bestLayout, bestValidation.Report,
+            bestClimate);
     }
 
     /// <summary>
