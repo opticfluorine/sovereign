@@ -341,8 +341,11 @@ public class TestRegionScale
                 var flagged = map.IsOcean[x, y] || map.IsLake[x, y] || map.IsRiver[x, y];
                 var top = map.IsOcean[x, y] ? profile.SeaLevelZ
                     : map.IsLake[x, y] ? map.LakeSurfaceZ[x, y]
-                    : map.IsRiver[x, y] ? h + 2
-                    : h;
+                    : map.IsRiver[x, y]
+                        ? map.WaterfallSurfaceZ is { } fallSurface && fallSurface[x, y] >= 0
+                            ? fallSurface[x, y]
+                            : h + 2
+                        : h;
 
                 for (var z = profile.BedrockZ + 1; z <= h; ++z)
                 {

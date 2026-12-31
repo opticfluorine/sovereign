@@ -1189,4 +1189,383 @@ public class TestRiverExtractor
         var result = new RiverExtractor(Seed).Extract(map, (int[,])sills.Clone(), sills, routing, profile);
         return (map, result);
     }
+
+    [Fact]
+    public void BuildWaterfalls_FormsRectangleAndCarvesLanding()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = new TerrainMap
+        {
+            Width = width,
+            Height = height,
+            Heights = new int[width, height],
+            IsOcean = new bool[width, height],
+            IsCliff = new bool[width, height],
+            IsBeach = new bool[width, height],
+            IsRiver = new bool[width, height],
+            RiverWidth = new int[width, height],
+            IsBank = new bool[width, height],
+            IsLake = new bool[width, height],
+            LakeSurfaceZ = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                map.Heights[x, y] = 24;
+
+        // High channel (bed 25, surface 27) above the step; its south-west lip cell (10,10)
+        // drops east into the low channel and the diagonal lip cell (11,11) drops south.
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 11), (10, 12), (11, 12), (11, 13) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 25;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        // Low channel (bed 22, surface 24) below the step.
+        foreach (var (x, y) in new[] { (11, 10), (11, 9), (12, 10), (12, 9), (11, 8), (12, 8) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 22;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        // Walls above the lower surface either side of the step.
+        map.Heights[9, 11] = 27;
+        map.Heights[12, 11] = 27;
+
+        var profile = new WorldGenProfile
+        {
+            Width = width,
+            Height = height,
+            SeaLevelZ = 12,
+            SurfaceMaxZ = 28,
+            RockFloorZ = -63,
+            BedrockZ = -64,
+            BedrockTemplate = "Bedrock",
+            StoneBands = new List<StoneBand>()
+        };
+        var routing = new FlowRouting
+        {
+            Receiver = new int[width, height],
+            Accumulation = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                routing.Receiver[x, y] = -1;
+
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        // Rule 1: the two diagonal lip cells form one 2x2 rectangle carried from the lower
+        // surface (24) to the upstream surface (27); blocks in that span are carved.
+        Assert.NotNull(map.WaterfallSurfaceZ);
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 10), (11, 11) })
+        {
+            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
+            Assert.Equal(23, map.Heights[x, y]);
+            Assert.Equal(27, map.WaterfallSurfaceZ![x, y]);
+        }
+
+        Assert.Equal(-1, map.WaterfallSurfaceZ![10, 12]);
+        Assert.Equal(25, map.Heights[10, 12]);
+
+        // Rule 2: blocks in front of the landing are carved into river channel.
+        Assert.True(map.IsRiver[10, 9]);
+        Assert.Equal(22, map.Heights[10, 9]);
+        Assert.True(map.IsRiver[9, 10]);
+        Assert.Equal(22, map.Heights[9, 10]);
+
+        // Walls above the lower surface and the existing low channel are left alone.
+        Assert.False(map.IsRiver[9, 11]);
+        Assert.Equal(27, map.Heights[9, 11]);
+        Assert.False(map.IsRiver[12, 11]);
+        Assert.Equal(27, map.Heights[12, 11]);
+        Assert.Equal(22, map.Heights[11, 9]);
+        Assert.False(map.IsRiver[13, 10]);
+    }
+
+    [Fact]
+    public void BuildWaterfalls_RepeatsOverLipsExposedByLandingCarve()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = new TerrainMap
+        {
+            Width = width,
+            Height = height,
+            Heights = new int[width, height],
+            IsOcean = new bool[width, height],
+            IsCliff = new bool[width, height],
+            IsBeach = new bool[width, height],
+            IsRiver = new bool[width, height],
+            RiverWidth = new int[width, height],
+            IsBank = new bool[width, height],
+            IsLake = new bool[width, height],
+            LakeSurfaceZ = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                map.Heights[x, y] = 24;
+
+        // High channel: (10,10) drops east into the low channel at (11,10); (10,11) is its
+        // upstream neighbour and (9,11) is one cell west of that.
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (9, 11) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 25;
+            map.RiverWidth[x, y] = 1;
+        }
+
+        foreach (var (x, y) in new[] { (11, 10), (11, 9) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 22;
+            map.RiverWidth[x, y] = 1;
+        }
+
+        var profile = new WorldGenProfile
+        {
+            Width = width,
+            Height = height,
+            SeaLevelZ = 12,
+            SurfaceMaxZ = 28,
+            RockFloorZ = -63,
+            BedrockZ = -64,
+            BedrockTemplate = "Bedrock",
+            StoneBands = new List<StoneBand>()
+        };
+        var routing = new FlowRouting
+        {
+            Receiver = new int[width, height],
+            Accumulation = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                routing.Receiver[x, y] = -1;
+
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        // First pass: (10,10) is the lip; its landing carve turns (9,10) and (10,9) into
+        // low river. That exposes (9,11) as a lip in the second pass, which absorbs the
+        // existing waterfall column (10,10) and grows the fall to the rectangle x 9..10,
+        // y 10..11 — all four columns are waterfall columns.
+        Assert.NotNull(map.WaterfallSurfaceZ);
+        foreach (var (x, y) in new[] { (9, 10), (10, 10), (9, 11), (10, 11) })
+        {
+            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
+            Assert.Equal(27, map.WaterfallSurfaceZ![x, y]);
+        }
+
+        Assert.Equal(23, map.Heights[9, 10]);
+        Assert.Equal(23, map.Heights[10, 10]);
+        Assert.Equal(23, map.Heights[9, 11]);
+        Assert.Equal(23, map.Heights[10, 11]);
+
+        // The landing in front of the grown rectangle is carved into river channel.
+        foreach (var (x, y) in new[] { (9, 9), (10, 9), (8, 10), (10, 12) })
+        {
+            Assert.True(map.IsRiver[x, y], $"landing ({x},{y}) should be river.");
+            Assert.Equal(22, map.Heights[x, y]);
+        }
+    }
+
+    [Fact]
+    public void BuildWaterfalls_IncludesRiverLaneOverADryBankAndCarvesItsLanding()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = new TerrainMap
+        {
+            Width = width,
+            Height = height,
+            Heights = new int[width, height],
+            IsOcean = new bool[width, height],
+            IsCliff = new bool[width, height],
+            IsBeach = new bool[width, height],
+            IsRiver = new bool[width, height],
+            RiverWidth = new int[width, height],
+            IsBank = new bool[width, height],
+            IsLake = new bool[width, height],
+            LakeSurfaceZ = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                map.Heights[x, y] = 24;
+
+        // High channel two lanes wide (bed 25, surface 27): (10,10) drops north into the
+        // low channel; (11,10) is beside it and its flow receiver is the dry bank (11,9)
+        // three below its surface.
+        foreach (var (x, y) in new[] { (10, 10), (11, 10) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 25;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        // Low channel (bed 22, surface 24) north of the lip.
+        foreach (var (x, y) in new[] { (10, 9), (10, 8) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 22;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        var profile = new WorldGenProfile
+        {
+            Width = width,
+            Height = height,
+            SeaLevelZ = 12,
+            SurfaceMaxZ = 28,
+            RockFloorZ = -63,
+            BedrockZ = -64,
+            BedrockTemplate = "Bedrock",
+            StoneBands = new List<StoneBand>()
+        };
+        var routing = new FlowRouting
+        {
+            Receiver = new int[width, height],
+            Accumulation = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                routing.Receiver[x, y] = -1;
+        routing.Receiver[10, 10] = 9 * width + 10;
+        routing.Receiver[11, 10] = 9 * width + 11;
+
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        // Both lanes are waterfall columns: the fall rectangle is x 10..11, y 10 and both
+        // columns run from the lower surface (24) to the upstream surface (27).
+        Assert.NotNull(map.WaterfallSurfaceZ);
+        foreach (var (x, y) in new[] { (10, 10), (11, 10) })
+        {
+            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
+            Assert.Equal(23, map.Heights[x, y]);
+            Assert.Equal(27, map.WaterfallSurfaceZ![x, y]);
+        }
+
+        // The dry bank the second lane drains onto becomes its carved landing, joined to
+        // the low channel.
+        Assert.True(map.IsRiver[11, 9]);
+        Assert.Equal(22, map.Heights[11, 9]);
+        Assert.True(map.IsRiver[10, 9]);
+        Assert.Equal(22, map.Heights[10, 9]);
+    }
+
+    [Fact]
+    public void BuildWaterfalls_TreatsDiagonalShallowLipsAsOneRectangle()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = MakeWaterfallMap(width, height, 24);
+        // Drop of two: high columns (10,10) and (11,11) are diagonal around the low corner
+        // (11,10); the lip columns do not fill their 2x2 rectangle, so the whole rectangle
+        // becomes the fall.
+        foreach (var (x, y) in new[] { (10, 10), (11, 11) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 16;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        foreach (var (x, y) in new[] { (11, 10), (11, 9) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 14;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        var profile = MakeWaterfallProfile(width, height);
+        var routing = MakeWaterfallRouting(width, height);
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        Assert.NotNull(map.WaterfallSurfaceZ);
+        foreach (var (x, y) in new[] { (10, 10), (11, 10), (10, 11), (11, 11) })
+        {
+            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
+            Assert.Equal(15, map.Heights[x, y]);
+            Assert.Equal(18, map.WaterfallSurfaceZ![x, y]);
+        }
+    }
+
+    [Fact]
+    public void BuildWaterfalls_LeavesStraightShallowStepAlone()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = MakeWaterfallMap(width, height, 24);
+        // Straight drop of two: two adjoining lip columns whose bounding box is exactly
+        // those two columns already; no rectangle fill is needed, so they stay river.
+        foreach (var (x, y) in new[] { (4, 4), (5, 4) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 16;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        foreach (var (x, y) in new[] { (4, 3), (5, 3) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 14;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        var profile = MakeWaterfallProfile(width, height);
+        var routing = MakeWaterfallRouting(width, height);
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        Assert.True(map.WaterfallSurfaceZ is null || map.WaterfallSurfaceZ[4, 4] < 0);
+        Assert.Equal(16, map.Heights[4, 4]);
+        Assert.Equal(16, map.Heights[5, 4]);
+    }
+
+    private static TerrainMap MakeWaterfallMap(int width, int height, int heightZ)
+    {
+        var map = new TerrainMap
+        {
+            Width = width,
+            Height = height,
+            Heights = new int[width, height],
+            IsOcean = new bool[width, height],
+            IsCliff = new bool[width, height],
+            IsBeach = new bool[width, height],
+            IsRiver = new bool[width, height],
+            RiverWidth = new int[width, height],
+            IsBank = new bool[width, height],
+            IsLake = new bool[width, height],
+            LakeSurfaceZ = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                map.Heights[x, y] = heightZ;
+        return map;
+    }
+
+    private static WorldGenProfile MakeWaterfallProfile(int width, int height)
+    {
+        return new WorldGenProfile
+        {
+            Width = width,
+            Height = height,
+            SeaLevelZ = 12,
+            SurfaceMaxZ = 28,
+            RockFloorZ = -63,
+            BedrockZ = -64,
+            BedrockTemplate = "Bedrock",
+            StoneBands = new List<StoneBand>()
+        };
+    }
+
+    private static FlowRouting MakeWaterfallRouting(int width, int height)
+    {
+        var routing = new FlowRouting
+        {
+            Receiver = new int[width, height],
+            Accumulation = new int[width, height]
+        };
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                routing.Receiver[x, y] = -1;
+        return routing;
+    }
 }

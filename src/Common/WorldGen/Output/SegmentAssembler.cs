@@ -481,6 +481,8 @@ public sealed class SegmentAssembler
     {
         if (terrain.IsOcean[lx, ly]) return profile.SeaLevelZ;
         if (terrain.IsLake[lx, ly]) return terrain.LakeSurfaceZ[lx, ly];
+        if (terrain.WaterfallSurfaceZ is { } waterfallSurface && waterfallSurface[lx, ly] >= 0)
+            return waterfallSurface[lx, ly];
         return terrain.Heights[lx, ly] + RiverChannelDepth;
     }
 

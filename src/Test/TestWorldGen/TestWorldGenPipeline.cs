@@ -108,9 +108,12 @@ public class TestWorldGenPipeline
     ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
     ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
     ///     .NET 10.0.116.
+    ///     Regenerated for the shallow waterfall rule: drops of one or two blocks whose
+    ///     lip columns do not fill their rectangle are carried down as one waterfall.
+    ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenPreviewSha256 =
-        "C31C3E77312F4FEC601ECC8C9966F83E654DBD8833D44DA6DDB3A1260B39833C";
+        "8F312382B9AC0F430C32A4EE95FCB634491EC5537406A5C8EEC62C4EDA0AF5D7";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 heightmap: the TerrainMap heights serialized
@@ -153,9 +156,12 @@ public class TestWorldGenPipeline
     ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
     ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
     ///     .NET 10.0.116.
+    ///     Regenerated for the shallow waterfall rule: drops of one or two blocks whose
+    ///     lip columns do not fill their rectangle are carried down as one waterfall.
+    ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenHeightsSha256 =
-        "72D991A8612A3D8602A254F830129055BBF14A244E94934DAD7D7BC893D0B9B7";
+        "81BFA1E1A9C850EDE091199846946CA0AD98725994C175CD8A65FAF77818B207";
 
     /// <summary>
     ///     SHA-256 hash of the golden 128x128 preview pixel buffer (decoded RGB bytes)
@@ -198,9 +204,12 @@ public class TestWorldGenPipeline
     ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
     ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
     ///     .NET 10.0.116.
+    ///     Regenerated for the shallow waterfall rule: drops of one or two blocks whose
+    ///     lip columns do not fill their rectangle are carried down as one waterfall.
+    ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenBiomesPreviewSha256 =
-        "1779CEFF1DC6C93F50F7E4C40FB2C85E1D02C9E4E0C64062E3A54EF5E0F672D3";
+        "74548AB9B11AAADDFAF80D05E063D9EF4E610ED187839066FB10AFFE7789D024";
 
     [Fact]
     public void Plan_SameSeedAndProfile_ProducesIdenticalHeightsAndPreview()
@@ -970,7 +979,7 @@ public class TestWorldGenPipeline
     ///     .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutPreviewSha256 =
-        "1F4A426B72176BF13DA71DFF8240B4DD53146E36C58027203DD6B034BF98EC38";
+        "F5C399D19A8138A89041E2A6E523AF476958E17255379E646A03AA8416E775EF";
 
     /// <summary>
     ///     SHA-256 hash of the masked 128x128 heightmap produced with the continents3 layout
@@ -1012,9 +1021,12 @@ public class TestWorldGenPipeline
     ///     guaranteed ocean margin replaces the ramped compressive falloff, and the 128
     ///     test-profile thresholds are retuned for the smaller land area. x64 Debian,
     ///     .NET 10.0.116.
+    ///     Regenerated for the shallow waterfall rule: drops of one or two blocks whose
+    ///     lip columns do not fill their rectangle are carried down as one waterfall.
+    ///     x64 Debian, .NET 10.0.116.
     /// </summary>
     private const string GoldenLayoutHeightsSha256 =
-        "ABF884B32DC5C272F8F7303952817FD359354DBEA46683393B9ED33EFB94009A";
+        "1FD0669FF11C4E85AFB7E91BFDD1313C6F2D8D1A14A63E9814C01C7052236AE2";
 
     [Fact]
     public void Plan_WithLayout_MaskedHeightsAreUnchangedByClimateBias()

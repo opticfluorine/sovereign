@@ -190,14 +190,17 @@ public class TestSegmentScale
 
     /// <summary>
     ///     Water surface Z of a column: sea level for ocean, the lake surface for lakes,
-    ///     two blocks above the carved river floor for rivers, and the surface height
-    ///     (no water) otherwise. Matches the assembler's <c>WaterTopZ</c>.
+    ///     the waterfall surface where the column is part of a waterfall rectangle, two
+    ///     blocks above the carved river floor otherwise, and the surface height (no water)
+    ///     otherwise. Matches the assembler's <c>WaterTopZ</c>.
     /// </summary>
     private static int WaterTop(WorldGenPlan plan, int x, int y)
     {
         var map = plan.Terrain;
         if (map.IsOcean[x, y]) return plan.Profile.SeaLevelZ;
         if (map.IsLake[x, y]) return map.LakeSurfaceZ[x, y];
+        if (map.IsRiver[x, y] && map.WaterfallSurfaceZ is { } falls && falls[x, y] >= 0)
+            return falls[x, y];
         if (map.IsRiver[x, y]) return map.Heights[x, y] + 2;
         return map.Heights[x, y];
     }

@@ -380,6 +380,11 @@ public sealed class CaveEntranceBuilder
             }
         }
 
+        if (!reaches && cells.Count > 0)
+        {
+            CaveTubeWalk.CarvePocket(cells);
+        }
+
         // Join leveling: a tube cell that sits on an open cavern cell must not float
         // over cavern air. Clamp its floor to the cavern's local floor (down, never
         // up), so the tube's floor block merges into the cavern floor and the last
@@ -404,11 +409,6 @@ public sealed class CaveEntranceBuilder
                 FloorZ = lf,
                 Height = CaveEntranceTube.MaxHeight
             };
-        }
-
-        if (!reaches && cells.Count > 0)
-        {
-            CaveTubeWalk.CarvePocket(cells);
         }
 
         return new CaveEntranceTube

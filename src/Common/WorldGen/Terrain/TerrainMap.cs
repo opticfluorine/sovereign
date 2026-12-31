@@ -78,4 +78,11 @@ public sealed class TerrainMap
     ///     Water plane Z of each lake cell; zero away from lakes.
     /// </summary>
     public required int[,] LakeSurfaceZ { get; init; }
+
+    /// <summary>
+    ///     Water surface Z of each waterfall column — a river column that carries water from
+    ///     a lower water surface up to an upstream surface — and -1 elsewhere. Null when the
+    ///     map has no waterfall columns.
+    /// </summary>
+    public int[,]? WaterfallSurfaceZ { get; set; }
 }

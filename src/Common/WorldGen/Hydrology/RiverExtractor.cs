@@ -322,8 +322,293 @@ public sealed class RiverExtractor
         }
 
         WidenRivers(map, routing, survivors, profile);
+        BuildWaterfalls(map, routing, profile);
 
         return (survivors.Count, longestStraightRun);
+    }
+
+    /// <summary>
+    ///     Water channel depth in blocks below the carved bed, matching the river fill in
+    ///     the segment assembler.
+    /// </summary>
+    private const int RiverChannelDepth = 2;
+
+    /// <summary>
+    ///     Smallest drop between two adjacent water surfaces that forms a waterfall on its
+    ///     own. Shallower drops (one or two blocks) are still treated as a waterfall when
+    ///     their lip cells do not already fill a rectangle, so two columns that only meet
+    ///     diagonally are carried down to the lower surface in one rectangle instead of
+    ///     leaving a diagonal seam between two separate water columns.
+    /// </summary>
+    private const int WaterFallMinDrop = 3;
+
+    /// <summary>
+    ///     Cardinal and diagonal neighbour offsets.
+    /// </summary>
+    private static readonly (int X, int Y)[] Neighbour8 =
+    {
+        (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)
+    };
+
+    /// <summary>
+    ///     Builds waterfalls where a river steps down three blocks or more, following two
+    ///     rules for multi-column falls:
+    ///
+    ///     All water columns of a waterfall form a single rectangle from the upstream water
+    ///     surface Z to the lower water surface Z, carving any blocks that would impede the
+    ///     flow; and the blocks in front of the landing must also be water, carved into the
+    ///     river where needed so the fall lands in water.
+    ///
+    ///     A fall starts at its lip cells: river cells with a cardinal water neighbour at
+    ///     least <see cref="WaterFallMinDrop" /> lower, or with their flow receiver on dry
+    ///     ground at least that far below the water surface (a lane running off a bank).
+    ///     Lip cells that touch (8-connected)
+    ///     and drop to the same level are one waterfall; its rectangle is their bounding
+    ///     box, and every column in that box becomes a waterfall column: its terrain is
+    ///     carved to one below the lower surface and its water fills from the lower surface
+    ///     to the upstream surface (<see cref="TerrainMap.WaterfallSurfaceZ" />). The
+    ///     landing cells — non-water cardinal neighbours of the box whose terrain lies at or
+    ///     below the lower surface — are carved into river channel so they hold water joined
+    ///     to the river.
+    ///
+    ///     Lip cells and water levels are read from the heights at the start of the pass, so
+    ///     the carve never propagates upstream.
+    /// </summary>
+    /// <param name="map">Terrain map to update.</param>
+    /// <param name="profile">World generation profile.</param>
+    internal static void BuildWaterfalls(TerrainMap map, FlowRouting routing, WorldGenProfile profile)
+    {
+        var width = profile.Width;
+        var height = profile.Height;
+        var minFloor = profile.RockFloorZ + 8;
+        var seaLevel = profile.SeaLevelZ;
+        var newRiver = new bool[width, height];
+
+        bool IsWater(int x, int y)
+        {
+            return map.IsRiver[x, y] || map.IsLake[x, y] || map.IsOcean[x, y];
+        }
+
+        int WaterTop(int x, int y, int[,] heights)
+        {
+            if (map.IsOcean[x, y]) return seaLevel;
+            if (map.IsLake[x, y]) return map.LakeSurfaceZ[x, y];
+            if (map.WaterfallSurfaceZ is { } wf && wf[x, y] >= 0) return wf[x, y];
+            return heights[x, y] + RiverChannelDepth;
+        }
+
+        // Each pass handles the lip cells present at its start; a landing carved by one
+        // pass can leave a neighbouring upstream river cell dropping into the new water,
+        // so the pass repeats until no lip is left. Bounded: every iteration turns at
+        // least one lip cell into a waterfall column, whose surface matches its upstream
+        // neighbour, so the drop cannot climb further upstream.
+        for (var iteration = 0; iteration < 32; ++iteration)
+        {
+            var heights = (int[,])map.Heights.Clone();
+
+            // Lip cells and the water level each drops to; zero when the cell is not a
+            // lip (already-carried waterfall columns never count again).
+            var lipLevel = new int[width, height];
+            var anyLip = false;
+            for (var y = 0; y < height; ++y)
+            {
+                for (var x = 0; x < width; ++x)
+                {
+                    if (!map.IsRiver[x, y]) continue;
+                    if (map.WaterfallSurfaceZ is { } existing && existing[x, y] >= 0) continue;
+                    var top = heights[x, y] + RiverChannelDepth;
+                    var lowerTop = top;
+                    for (var d = 0; d < 4; ++d)
+                    {
+                        var nx = x + Neighbour8[d].X;
+                        var ny = y + Neighbour8[d].Y;
+                        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                        if (!IsWater(nx, ny)) continue;
+
+                        var neighbourTop = WaterTop(nx, ny, heights);
+                        if (neighbourTop < top && neighbourTop < lowerTop)
+                            lowerTop = neighbourTop;
+                    }
+
+                    // A river lane whose flow receiver is dry ground below its surface
+                    // also has a lip: the water runs off a bank with no channel under it,
+                    // so it is part of the fall and the landing carve (rule 2) cuts its
+                    // landing into the river.
+                    var recv = routing.Receiver[x, y];
+                    if (recv >= 0)
+                    {
+                        var rx = recv % width;
+                        var ry = recv / width;
+                        if (!IsWater(rx, ry))
+                        {
+                            var bankTop = heights[rx, ry];
+                            if (bankTop < top && bankTop < lowerTop)
+                                lowerTop = bankTop;
+                        }
+                    }
+
+                    if (lowerTop < top)
+                    {
+                        lipLevel[x, y] = lowerTop;
+                        anyLip = true;
+                    }
+                }
+            }
+
+            if (!anyLip) break;
+
+            var visited = new bool[width, height];
+            var queue = new Queue<(int X, int Y)>();
+            var anyProcessed = false;
+            for (var y = 0; y < height; ++y)
+            {
+                for (var x = 0; x < width; ++x)
+                {
+                    if (lipLevel[x, y] == 0 || visited[x, y]) continue;
+
+                    // One waterfall: the 8-connected lip cells dropping to the same level.
+                    var lowerZ = lipLevel[x, y];
+                    var upperZ = WaterTop(x, y, heights);
+                    int minX = x, maxX = x, minY = y, maxY = y;
+                    var cells = 0;
+                    visited[x, y] = true;
+                    queue.Enqueue((x, y));
+                    while (queue.Count > 0)
+                    {
+                        var (cx, cy) = queue.Dequeue();
+                        ++cells;
+                        if (cx < minX) minX = cx;
+                        if (cx > maxX) maxX = cx;
+                        if (cy < minY) minY = cy;
+                        if (cy > maxY) maxY = cy;
+                        upperZ = Math.Max(upperZ, WaterTop(cx, cy, heights));
+
+                        for (var d = 0; d < Neighbour8.Length; ++d)
+                        {
+                            var nx = cx + Neighbour8[d].X;
+                            var ny = cy + Neighbour8[d].Y;
+                            if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                            if (visited[nx, ny]) continue;
+                            // A lip cell joins the same waterfall; an existing waterfall
+                            // column it touches is absorbed too, so the rectangle always
+                            // covers the whole fall rather than the new lip alone.
+                            var sameLip = lipLevel[nx, ny] == lowerZ;
+                            var existingFall = map.WaterfallSurfaceZ is { } ex &&
+                                               ex[nx, ny] >= 0;
+                            if (!sameLip && !existingFall) continue;
+                            visited[nx, ny] = true;
+                            queue.Enqueue((nx, ny));
+                        }
+                    }
+
+                    // A shallow drop only counts when its columns do not already fill
+                    // their rectangle: a lip set that is its own rectangle needs no fill,
+                    // while a diagonal pair or L leaves a seam to carry through.
+                    var spans = (maxX - minX + 1) * (maxY - minY + 1);
+                    if (upperZ - lowerZ < WaterFallMinDrop && spans == cells) continue;
+                    anyProcessed = true;
+
+                    if (map.WaterfallSurfaceZ is null)
+                    {
+                        map.WaterfallSurfaceZ = new int[width, height];
+                        for (var yy = 0; yy < height; ++yy)
+                            for (var xx = 0; xx < width; ++xx)
+                                map.WaterfallSurfaceZ[xx, yy] = -1;
+                    }
+
+                    // Rule 1: the waterfall rectangle carries water from the lower surface
+                    // up to the upstream surface in every column; blocks in that span are
+                    // carved.
+                    var fallFloor = Math.Max(lowerZ - 1, minFloor);
+                    for (var yy = minY; yy <= maxY; ++yy)
+                    {
+                        for (var xx = minX; xx <= maxX; ++xx)
+                        {
+                            map.Heights[xx, yy] = fallFloor;
+                            map.WaterfallSurfaceZ[xx, yy] = Math.Max(map.WaterfallSurfaceZ[xx, yy], upperZ);
+                            if (!map.IsRiver[xx, yy])
+                            {
+                                map.IsRiver[xx, yy] = true;
+                                newRiver[xx, yy] = true;
+                            }
+                            map.IsBeach[xx, yy] = false;
+                        }
+                    }
+
+                    // Rule 2: the blocks in front of the landing must also be water; carve
+                    // the ones at or below the lower surface into river channel so they join
+                    // the river.
+                    var landingFloor = Math.Max(lowerZ - RiverChannelDepth, minFloor);
+                    for (var yy = minY; yy <= maxY; ++yy)
+                    {
+                        for (var xx = minX; xx <= maxX; ++xx)
+                        {
+                            for (var d = 0; d < 4; ++d)
+                            {
+                                var nx = xx + Neighbour8[d].X;
+                                var ny = yy + Neighbour8[d].Y;
+                                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                                if (nx >= minX && nx <= maxX && ny >= minY && ny <= maxY) continue;
+                                if (IsWater(nx, ny)) continue;
+                                if (map.Heights[nx, ny] > lowerZ) continue;
+
+                                map.Heights[nx, ny] = Math.Min(map.Heights[nx, ny], landingFloor);
+                                if (!map.IsRiver[nx, ny])
+                                {
+                                    map.IsRiver[nx, ny] = true;
+                                    newRiver[nx, ny] = true;
+                                }
+                                map.IsBeach[nx, ny] = false;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!anyProcessed) break;
+        }
+
+        // Keep the width-grading contract over the carved columns: a newly river column
+        // takes the widest adjacent river width (at least one), then any river that now
+        // drains into a narrower river cell raises it along the receiver chain.
+        for (var y = 0; y < height; ++y)
+        {
+            for (var x = 0; x < width; ++x)
+            {
+                if (!newRiver[x, y]) continue;
+                var w = 1;
+                for (var d = 0; d < Neighbour8.Length; ++d)
+                {
+                    var nx = x + Neighbour8[d].X;
+                    var ny = y + Neighbour8[d].Y;
+                    if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                    if (map.IsRiver[nx, ny] && map.RiverWidth[nx, ny] > w) w = map.RiverWidth[nx, ny];
+                }
+
+                map.RiverWidth[x, y] = w;
+            }
+        }
+
+        var widthQueue = new Queue<int>();
+        for (var y = 0; y < height; ++y)
+            for (var x = 0; x < width; ++x)
+                if (map.IsRiver[x, y]) widthQueue.Enqueue(y * width + x);
+        while (widthQueue.Count > 0)
+        {
+            var idx = widthQueue.Dequeue();
+            var x = idx % width;
+            var y = idx / width;
+            var receiver = routing.Receiver[x, y];
+            if (receiver < 0) continue;
+            var rx = receiver % width;
+            var ry = receiver / width;
+            if (!map.IsRiver[rx, ry]) continue;
+            if (map.RiverWidth[rx, ry] < map.RiverWidth[x, y])
+            {
+                map.RiverWidth[rx, ry] = map.RiverWidth[x, y];
+                widthQueue.Enqueue(receiver);
+            }
+        }
     }
 
     /// <summary>

@@ -204,6 +204,47 @@ public class TestSegmentAssembler : IDisposable
     }
 
     [Fact]
+    public void AssembleSegment_WaterfallColumnFillsToUpstreamSurface()
+    {
+        var profile = SmallProfile();
+        var terrain = UniformTerrain(profile, height: 20);
+
+        // A waterfall column is carved to one below the lower water surface and carries
+        // water up to the upstream surface override; its two-block river fill would stop
+        // at Heights + 2 without it. An ordinary river column keeps the two-block channel.
+        terrain.IsRiver[4, 4] = true;
+        terrain.Heights[4, 4] = 18;
+        terrain.WaterfallSurfaceZ = Filled(profile, -1);
+        terrain.WaterfallSurfaceZ[4, 4] = 22;
+        terrain.IsRiver[5, 5] = true;
+        terrain.Heights[5, 5] = 18;
+
+        var materials = UniformMaterials(profile, "Grass", "Dirt", depth: 3);
+        materials.SurfaceTemplate[4, 4] = "Sand";
+        materials.SurfaceTemplate[5, 5] = "Sand";
+
+        var assembler = new SegmentAssembler(profile, terrain, materials, null, null,
+            Resolved("Bedrock", "Water", "Granite", "Sand", "Grass", "Dirt"),
+            0, 0, StagingDir("waterfall"));
+        assembler.Assemble();
+
+        var cells = ReadSegmentCells(StagingDir("waterfall"),
+            new GridPosition { X = 0, Y = 0, Z = 0 });
+        var waterId = cells[(4, 4, 19)];
+
+        Assert.Equal(waterId, cells[(4, 4, 19)]);
+        Assert.Equal(waterId, cells[(4, 4, 20)]);
+        Assert.Equal(waterId, cells[(4, 4, 21)]);
+        Assert.Equal(waterId, cells[(4, 4, 22)]);
+        Assert.Equal(Air, cells[(4, 4, 23)]);
+
+        Assert.NotEqual(waterId, cells[(5, 5, 18)]);
+        Assert.Equal(waterId, cells[(5, 5, 19)]);
+        Assert.Equal(waterId, cells[(5, 5, 20)]);
+        Assert.Equal(Air, cells[(5, 5, 21)]);
+    }
+
+    [Fact]
     public void Assemble_NoWaterUnderCaves()
     {
         var profile = SmallProfile();
