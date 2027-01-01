@@ -23,6 +23,7 @@ using Sovereign.WorldGen;
 using Sovereign.WorldGen.Biomes;
 using Sovereign.WorldGen.Decorations;
 using Sovereign.WorldGen.Output;
+using Sovereign.WorldGen.Terrain;
 using Xunit;
 
 namespace TestWorldGen;
@@ -199,7 +200,8 @@ public class TestSegmentScale
         var map = plan.Terrain;
         if (map.IsOcean[x, y]) return plan.Profile.SeaLevelZ;
         if (map.IsLake[x, y]) return map.LakeSurfaceZ[x, y];
-        if (map.IsRiver[x, y] && map.WaterfallSurfaceZ is { } falls && falls[x, y] >= 0)
+        if (map.IsRiver[x, y] && map.WaterfallSurfaceZ is { } falls &&
+            falls[x, y] != TerrainMap.NoWaterfallSurfaceZ)
             return falls[x, y];
         if (map.IsRiver[x, y]) return map.Heights[x, y] + 2;
         return map.Heights[x, y];

@@ -22,6 +22,7 @@ using Sovereign.WorldGen;
 using Sovereign.WorldGen.Biomes;
 using Sovereign.WorldGen.Hydrology;
 using Sovereign.WorldGen.Layout;
+using Sovereign.WorldGen.Terrain;
 using Xunit;
 
 namespace TestWorldGen;
@@ -342,7 +343,8 @@ public class TestRegionScale
                 var top = map.IsOcean[x, y] ? profile.SeaLevelZ
                     : map.IsLake[x, y] ? map.LakeSurfaceZ[x, y]
                     : map.IsRiver[x, y]
-                        ? map.WaterfallSurfaceZ is { } fallSurface && fallSurface[x, y] >= 0
+                        ? map.WaterfallSurfaceZ is { } fallSurface &&
+                          fallSurface[x, y] != TerrainMap.NoWaterfallSurfaceZ
                             ? fallSurface[x, y]
                             : h + 2
                         : h;

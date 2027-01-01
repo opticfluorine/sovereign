@@ -338,9 +338,16 @@ public sealed class RiverExtractor
     ///     own. Shallower drops (one or two blocks) are still treated as a waterfall when
     ///     their lip cells do not already fill a rectangle, so two columns that only meet
     ///     diagonally are carried down to the lower surface in one rectangle instead of
-    ///     leaving a diagonal seam between two separate water columns.
+    ///     leaving a diagonal seam between two separate water columns. A lane running off a
+    ///     dry bank is not subject to this threshold; see <see cref="BuildWaterfalls" />.
     /// </summary>
     private const int WaterFallMinDrop = 3;
+
+    /// <summary>
+    ///     Sentinel of the per-pass lip level array for a cell that is not a lip. Outside
+    ///     any real height, so a lip whose lower surface lies at Z = 0 or below is kept.
+    /// </summary>
+    private const int NoLip = int.MinValue;
 
     /// <summary>
     ///     Cardinal and diagonal neighbour offsets.
@@ -361,10 +368,11 @@ public sealed class RiverExtractor
     ///
     ///     A fall starts at its lip cells: river cells with a cardinal water neighbour at
     ///     least <see cref="WaterFallMinDrop" /> lower, or with their flow receiver on dry
-    ///     ground at least that far below the water surface (a lane running off a bank).
-    ///     A shallower drop is only handled when its lip cells do not fill a rectangle: a
-    ///     protruding lip cell is carved back to the lower surface so the step line is
-    ///     straight, instead of filling the box forward with new water.
+    ///     ground below the water surface (a lane running off a bank). A dry receiver has no
+    ///     drop threshold — any lower dry receiver is a lip, and a shallow one is left to
+    ///     the shallow rule below. A shallower water drop is only handled when its lip cells
+    ///     do not fill a rectangle: a protruding lip cell is carved back to the lower surface
+    ///     so the step line is straight, instead of filling the box forward with new water.
     ///     Lip cells that touch (8-connected)
     ///     and drop to the same level are one waterfall; its rectangle is their bounding
     ///     box, and every column in that box becomes a waterfall column: its terrain is
@@ -396,7 +404,8 @@ public sealed class RiverExtractor
         {
             if (map.IsOcean[x, y]) return seaLevel;
             if (map.IsLake[x, y]) return map.LakeSurfaceZ[x, y];
-            if (map.WaterfallSurfaceZ is { } wf && wf[x, y] >= 0) return wf[x, y];
+            if (map.WaterfallSurfaceZ is { } wf && wf[x, y] != TerrainMap.NoWaterfallSurfaceZ)
+                return wf[x, y];
             return heights[x, y] + RiverChannelDepth;
         }
 
@@ -409,16 +418,20 @@ public sealed class RiverExtractor
         {
             var heights = (int[,])map.Heights.Clone();
 
-            // Lip cells and the water level each drops to; zero when the cell is not a
+            // Lip cells and the water level each drops to; NoLip when the cell is not a
             // lip (already-carried waterfall columns never count again).
             var lipLevel = new int[width, height];
+            for (var y = 0; y < height; ++y)
+                for (var x = 0; x < width; ++x)
+                    lipLevel[x, y] = NoLip;
             var anyLip = false;
             for (var y = 0; y < height; ++y)
             {
                 for (var x = 0; x < width; ++x)
                 {
                     if (!map.IsRiver[x, y]) continue;
-                    if (map.WaterfallSurfaceZ is { } existing && existing[x, y] >= 0) continue;
+                    if (map.WaterfallSurfaceZ is { } existing &&
+                        existing[x, y] != TerrainMap.NoWaterfallSurfaceZ) continue;
                     var top = heights[x, y] + RiverChannelDepth;
                     var lowerTop = top;
                     for (var d = 0; d < 4; ++d)
@@ -467,7 +480,7 @@ public sealed class RiverExtractor
             {
                 for (var x = 0; x < width; ++x)
                 {
-                    if (lipLevel[x, y] == 0 || visited[x, y]) continue;
+                    if (lipLevel[x, y] == NoLip || visited[x, y]) continue;
 
                     // One waterfall: the 8-connected lip cells dropping to the same level.
                     var lowerZ = lipLevel[x, y];
@@ -481,7 +494,7 @@ public sealed class RiverExtractor
                     {
                         var (cx, cy) = queue.Dequeue();
                         ++cells;
-                        if (lipLevel[cx, cy] != 0) lipCells.Add((cx, cy));
+                        if (lipLevel[cx, cy] != NoLip) lipCells.Add((cx, cy));
                         if (cx < minX) minX = cx;
                         if (cx > maxX) maxX = cx;
                         if (cy < minY) minY = cy;
@@ -499,7 +512,7 @@ public sealed class RiverExtractor
                             // covers the whole fall rather than the new lip alone.
                             var sameLip = lipLevel[nx, ny] == lowerZ;
                             var existingFall = map.WaterfallSurfaceZ is { } ex &&
-                                               ex[nx, ny] >= 0;
+                                               ex[nx, ny] != TerrainMap.NoWaterfallSurfaceZ;
                             if (!sameLip && !existingFall) continue;
                             visited[nx, ny] = true;
                             queue.Enqueue((nx, ny));
@@ -547,7 +560,7 @@ public sealed class RiverExtractor
                         map.WaterfallSurfaceZ = new int[width, height];
                         for (var yy = 0; yy < height; ++yy)
                             for (var xx = 0; xx < width; ++xx)
-                                map.WaterfallSurfaceZ[xx, yy] = -1;
+                                map.WaterfallSurfaceZ[xx, yy] = TerrainMap.NoWaterfallSurfaceZ;
                     }
 
                     // Rule 1: the waterfall rectangle carries water from the lower surface

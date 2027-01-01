@@ -1266,7 +1266,7 @@ public class TestRiverExtractor
             Assert.Equal(27, map.WaterfallSurfaceZ![x, y]);
         }
 
-        Assert.Equal(-1, map.WaterfallSurfaceZ![10, 12]);
+        Assert.Equal(TerrainMap.NoWaterfallSurfaceZ, map.WaterfallSurfaceZ![10, 12]);
         Assert.Equal(25, map.Heights[10, 12]);
 
         // Rule 2: blocks in front of the landing are carved into river channel.
@@ -1515,9 +1515,87 @@ public class TestRiverExtractor
         var routing = MakeWaterfallRouting(width, height);
         RiverExtractor.BuildWaterfalls(map, routing, profile);
 
-        Assert.True(map.WaterfallSurfaceZ is null || map.WaterfallSurfaceZ[4, 4] < 0);
+        Assert.True(map.WaterfallSurfaceZ is null ||
+                    map.WaterfallSurfaceZ[4, 4] == TerrainMap.NoWaterfallSurfaceZ);
         Assert.Equal(16, map.Heights[4, 4]);
         Assert.Equal(16, map.Heights[5, 4]);
+    }
+
+    [Fact]
+    public void BuildWaterfalls_KeepsLipWhoseLowerSurfaceIsZero()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = MakeWaterfallMap(width, height, 24);
+
+        // High channel (bed 2, surface 4) above a low channel whose surface sits at Z = 0
+        // (bed -2). The lip level 0 is a real water surface, not the "no lip" sentinel.
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 11) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = 2;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        foreach (var (x, y) in new[] { (11, 10), (11, 9), (12, 10), (12, 9) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = -2;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        var profile = MakeWaterfallProfile(width, height);
+        var routing = MakeWaterfallRouting(width, height);
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        Assert.NotNull(map.WaterfallSurfaceZ);
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 10), (11, 11) })
+        {
+            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
+            Assert.Equal(-1, map.Heights[x, y]);
+            Assert.Equal(4, map.WaterfallSurfaceZ![x, y]);
+        }
+
+        Assert.Equal(TerrainMap.NoWaterfallSurfaceZ, map.WaterfallSurfaceZ![10, 12]);
+    }
+
+    [Fact]
+    public void BuildWaterfalls_RecordsUpstreamSurfaceAtMinusOne()
+    {
+        const int width = 32;
+        const int height = 32;
+        var map = MakeWaterfallMap(width, height, 24);
+
+        // High channel (bed -3, surface -1) drops three blocks into a low channel (bed -6,
+        // surface -4). The upstream surface -1 is a real level, not the missing-waterfall
+        // sentinel.
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 11) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = -3;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        foreach (var (x, y) in new[] { (11, 10), (11, 9), (12, 10), (12, 9) })
+        {
+            map.IsRiver[x, y] = true;
+            map.Heights[x, y] = -6;
+            map.RiverWidth[x, y] = 2;
+        }
+
+        var profile = MakeWaterfallProfile(width, height);
+        var routing = MakeWaterfallRouting(width, height);
+        RiverExtractor.BuildWaterfalls(map, routing, profile);
+
+        Assert.NotNull(map.WaterfallSurfaceZ);
+        foreach (var (x, y) in new[] { (10, 10), (10, 11), (11, 10), (11, 11) })
+        {
+            Assert.True(map.IsRiver[x, y], $"({x},{y}) should be river.");
+            Assert.Equal(-5, map.Heights[x, y]);
+            Assert.Equal(-1, map.WaterfallSurfaceZ![x, y]);
+        }
+
+        Assert.Equal(TerrainMap.NoWaterfallSurfaceZ, map.WaterfallSurfaceZ![10, 12]);
     }
 
     private static TerrainMap MakeWaterfallMap(int width, int height, int heightZ)
