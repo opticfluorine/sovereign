@@ -472,7 +472,9 @@ public sealed class SegmentAssembler
     /// <summary>
     ///     Determines the water surface Z of a water column. Callers must check
     ///     <see cref="HasWater" /> first: a river or lake whose surface lies at Z = -1 is
-    ///     a real value, not a sentinel, and was previously skipped as "no water".
+    ///     a real value, not a sentinel, and was previously skipped as "no water". A
+    ///     waterfall column carries its upstream surface unless it holds
+    ///     <see cref="TerrainMap.NoWaterfallSurfaceZ" />.
     /// </summary>
     /// <param name="lx">Footprint-local X coordinate.</param>
     /// <param name="ly">Footprint-local Y coordinate.</param>
@@ -481,6 +483,9 @@ public sealed class SegmentAssembler
     {
         if (terrain.IsOcean[lx, ly]) return profile.SeaLevelZ;
         if (terrain.IsLake[lx, ly]) return terrain.LakeSurfaceZ[lx, ly];
+        if (terrain.WaterfallSurfaceZ is { } waterfallSurface &&
+            waterfallSurface[lx, ly] != TerrainMap.NoWaterfallSurfaceZ)
+            return waterfallSurface[lx, ly];
         return terrain.Heights[lx, ly] + RiverChannelDepth;
     }
 

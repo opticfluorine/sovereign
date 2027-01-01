@@ -78,4 +78,19 @@ public sealed class TerrainMap
     ///     Water plane Z of each lake cell; zero away from lakes.
     /// </summary>
     public required int[,] LakeSurfaceZ { get; init; }
+
+    /// <summary>
+    ///     Sentinel value of <see cref="WaterfallSurfaceZ" /> for a column that is not part
+    ///     of a waterfall. Outside any real height: inland terrain below sea level produces
+    ///     water surfaces at and below Z = 0, which are legitimate surfaces.
+    /// </summary>
+    public const int NoWaterfallSurfaceZ = int.MinValue;
+
+    /// <summary>
+    ///     Water surface Z of each waterfall column — a river column that carries water from
+    ///     a lower water surface up to an upstream surface — and
+    ///     <see cref="NoWaterfallSurfaceZ" /> elsewhere. Null when the map has no waterfall
+    ///     columns.
+    /// </summary>
+    public int[,]? WaterfallSurfaceZ { get; set; }
 }
